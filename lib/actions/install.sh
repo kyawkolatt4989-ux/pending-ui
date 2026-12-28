@@ -86,6 +86,17 @@ ENV_FILE="$CONFIG_DIR/pending-ui.env"
 read -r -p "Enter Telegram Bot Token (leave empty to configure later): " TG_TOKEN
 read -r -p "Enter Telegram Admin Chat ID (optional): " TG_ADMIN_ID
 
+# Prompt for custom Panel Port and auto-allow via UFW
+DEFAULT_PORT="${PANEL_PORT:-3001}"
+read -r -p "Enter Panel Port [${DEFAULT_PORT}]: " INPUT_PORT
+PANEL_PORT="${INPUT_PORT:-$DEFAULT_PORT}"
+if [[ ! "$PANEL_PORT" =~ ^[0-9]+$ ]] || (( PANEL_PORT < 1 || PANEL_PORT > 65535 )); then
+  echo "Invalid port. Falling back to ${DEFAULT_PORT}."
+  PANEL_PORT="$DEFAULT_PORT"
+fi
+HEALTH_URL="http://127.0.0.1:${PANEL_PORT}/api/health"
+ufw allow "${PANEL_PORT}/tcp" >/dev/null 2>&1 || true
+
 cat <<ENVEOF > "$ENV_FILE"
 PORT=${PANEL_PORT}
 HOST=${PANEL_HOST}
