@@ -141,6 +141,50 @@ CRON_EOF
   fi
 }
 
+
+setup_telegram_bot() {
+  local current_token current_admin new_token new_admin
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "Config file not found: $ENV_FILE"
+    return
+  fi
+
+  current_token="$(grep -E "^(TELEGRAM_BOT_TOKEN|BOT_TOKEN)=" "$ENV_FILE" | tail -n1 | cut -d'=' -f2- | tr -d '"' || true)"
+  current_admin="$(grep -E "^(TELEGRAM_ADMIN_ID|ADMIN_IDS|ADMIN_ID)=" "$ENV_FILE" | tail -n1 | cut -d'=' -f2- | tr -d '"' || true)"
+
+  echo "--------------------------------------"
+  echo " Current Bot Token : ${current_token:-<not set>}"
+  echo " Current Admin ID  : ${current_admin:-<not set>}"
+  echo "--------------------------------------"
+  read -r -p "Enter new Bot Token (leave blank to keep): " new_token
+  read -r -p "Enter new Admin Chat ID (leave blank to keep): " new_admin
+
+  if [[ -n "$new_token" ]]; then
+    if grep -qE "^TELEGRAM_BOT_TOKEN=" "$ENV_FILE"; then
+      sed -i "s|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=${new_token}|" "$ENV_FILE"
+    elif grep -qE "^BOT_TOKEN=" "$ENV_FILE"; then
+      sed -i "s|^BOT_TOKEN=.*|BOT_TOKEN=${new_token}|" "$ENV_FILE"
+    else
+      echo "BOT_TOKEN=${new_token}" >> "$ENV_FILE"
+    fi
+  fi
+
+  if [[ -n "$new_admin" ]]; then
+    if grep -qE "^TELEGRAM_ADMIN_ID=" "$ENV_FILE"; then
+      sed -i "s|^TELEGRAM_ADMIN_ID=.*|TELEGRAM_ADMIN_ID=${new_admin}|" "$ENV_FILE"
+    elif grep -qE "^ADMIN_IDS=" "$ENV_FILE"; then
+      sed -i "s|^ADMIN_IDS=.*|ADMIN_IDS=${new_admin}|" "$ENV_FILE"
+    elif grep -qE "^ADMIN_ID=" "$ENV_FILE"; then
+      sed -i "s|^ADMIN_ID=.*|ADMIN_ID=${new_admin}|" "$ENV_FILE"
+    else
+      echo "ADMIN_IDS=${new_admin}" >> "$ENV_FILE"
+    fi
+  fi
+
+  systemctl restart pending-ui-bot 2>/dev/null || true
+  echo "Telegram Bot settings updated and pending-ui-bot restarted."
+}
+
 while true; do
   clear
   echo "======================================"
@@ -156,10 +200,11 @@ while true; do
   echo "  7) View Bot Logs"
   echo "  8) Setup Domain & SSL (HTTPS)"
   echo "  9) Toggle Auto-Backup (Daily 3 AM)"
+  echo " 10) Telegram Bot Settings (Token / Admin ID)"
   echo
   echo "  0) Back to Main Menu"
   echo
-  read -r -p "Select option [0-9]: " mchoice
+  read -r -p "Select option [0-10]: " mchoice
   case "$mchoice" in
     1) show_info ;;
     2) change_admin ;;
@@ -170,6 +215,7 @@ while true; do
     7) journalctl -u pending-ui-bot -n 40 --no-pager ;;
     8) setup_ssl ;;
     9) toggle_autobackup ;;
+    10) setup_telegram_bot ;;
     0) exit 0 ;;
     *) echo "Invalid option." ;;
   esac
