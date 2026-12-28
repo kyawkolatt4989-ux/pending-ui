@@ -122,6 +122,25 @@ NGINX_EOF
   echo "--------------------------------------"
 }
 
+
+toggle_autobackup() {
+  local cron_file="/etc/cron.d/pending-ui-backup"
+  local backup_script="/opt/pending-ui-installer-new/lib/actions/backup.sh"
+  if [[ -f "$cron_file" ]]; then
+    read -r -p "Auto-Backup is currently ENABLED. Disable it? [y/N]: " ans
+    if [[ "$ans" =~ ^[Yy]$ ]]; then
+      rm -f "$cron_file"
+      echo "Auto-Backup DISABLED."
+    fi
+  else
+    cat <<CRON_EOF > "$cron_file"
+0 3 * * * root $backup_script >/var/log/pending-ui-backup.log 2>&1 && find /var/backups/pending-ui -name "pending-ui-backup-*.tar.gz" -mtime +7 -delete
+CRON_EOF
+    chmod 644 "$cron_file"
+    echo "Auto-Backup ENABLED! (Runs daily at 3:00 AM, keeps last 7 days)"
+  fi
+}
+
 while true; do
   clear
   echo "======================================"
@@ -136,10 +155,11 @@ while true; do
   echo "  6) View Panel Logs"
   echo "  7) View Bot Logs"
   echo "  8) Setup Domain & SSL (HTTPS)"
+  echo "  9) Toggle Auto-Backup (Daily 3 AM)"
   echo
   echo "  0) Back to Main Menu"
   echo
-  read -r -p "Select option [0-8]: " mchoice
+  read -r -p "Select option [0-9]: " mchoice
   case "$mchoice" in
     1) show_info ;;
     2) change_admin ;;
@@ -149,6 +169,7 @@ while true; do
     6) journalctl -u pending-ui -n 40 --no-pager ;;
     7) journalctl -u pending-ui-bot -n 40 --no-pager ;;
     8) setup_ssl ;;
+    9) toggle_autobackup ;;
     0) exit 0 ;;
     *) echo "Invalid option." ;;
   esac
