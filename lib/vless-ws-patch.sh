@@ -145,5 +145,42 @@ if os.path.isdir(frontend):
         txt = txt.rstrip() + "\n" + js_addon
         save(p, txt)
 
+    # 6) frontend/app.js submit payload for WS + TLS
+    p, txt2 = read(frontend, "app.js")
+    if p and "payload.wsPath = wsPath;" not in txt2:
+        old_sub = """  if (protocol === 'VLESS') {
+    payload.reality = {
+      network: 'raw',
+      dest: $('realityDest').value.trim(),
+      serverName: $('realityServerName').value.trim(),
+      publicKey: $('realityPublicKey').value.trim(),
+      shortId: $('realityShortId').value.trim(),
+      keyId: pendingRealityKeyId
+    };
+  } else {"""
+        new_sub = """  if (protocol === 'VLESS') {
+    const netEl = document.getElementById('inboundNetwork');
+    if (netEl && netEl.value === 'ws') {
+      const wsHost = (document.getElementById('wsHost')?.value || '').trim();
+      const wsPath = (document.getElementById('wsPath')?.value || '/ws').trim() || '/ws';
+      payload.network = 'ws';
+      payload.security = 'tls';
+      payload.wsPath = wsPath;
+      payload.wsHost = wsHost;
+      payload.sni = wsHost;
+    } else {
+      payload.reality = {
+        network: 'raw',
+        dest: $('realityDest').value.trim(),
+        serverName: $('realityServerName').value.trim(),
+        publicKey: $('realityPublicKey').value.trim(),
+        shortId: $('realityShortId').value.trim(),
+        keyId: pendingRealityKeyId
+      };
+    }
+  } else {"""
+        if old_sub in txt2:
+            save(p, txt2.replace(old_sub, new_sub, 1))
+
 print("PASS: vless-ws-tls backend + frontend patch verified")
 PY
