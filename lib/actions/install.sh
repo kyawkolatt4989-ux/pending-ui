@@ -239,9 +239,9 @@ if [[ -f "/opt/pending-ui/backend/security.js" ]]; then
   systemctl restart "${PANEL_SERVICE}.service" || true
 fi
 
-# Create global 'pending-ui' command to open the installer/management menu anytime
+# Create global 'pending' command to open the installer/management menu anytime
 INSTALLER_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-ln -sf "${INSTALLER_ROOT}/bin/menu.sh" /usr/local/bin/pending-ui
+ln -sf "${INSTALLER_ROOT}/bin/menu.sh" /usr/local/bin/pending
 chmod +x "${INSTALLER_ROOT}/bin/menu.sh" "${INSTALLER_ROOT}/lib/actions/manage.sh" 2>/dev/null || true
 
 # Prompt to create/reset Admin Username & Password during install
