@@ -18,10 +18,11 @@ while true; do
   echo "  7) Uninstall"
   echo "  8) System Updates"
   echo "  9) Xray Update"
+  echo " 10) Panel Info & Settings (URL/Port/Admin)"
   echo
   echo "  0) Exit"
   echo
-  read -r -p "Select option [0-9]: " choice
+  read -r -p "Select option [0-10]: " choice
 
   case "$choice" in
     1) action="install" ;;
@@ -33,6 +34,7 @@ while true; do
     7) action="uninstall" ;;
     8) action="system-update" ;;
     9) action="xray-update" ;;
+    10) action="manage" ;;
     0) echo "Goodbye."; exit 0 ;;
     *) echo "Invalid option."; sleep 1; continue ;;
   esac

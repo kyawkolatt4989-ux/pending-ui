@@ -211,6 +211,27 @@ else
   PANEL_ACCESS_URL="http://${SERVER_IP}:${PANEL_PORT}"
 fi
 
+# Auto-patch CSP upgrade-insecure-requests so HTTP IP:PORT loads CSS/JS properly
+if [[ -f "/opt/pending-ui/backend/security.js" ]]; then
+  sed -i "s/app\.use(helmet());/app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'upgrade-insecure-requests': null } } }));/" /opt/pending-ui/backend/security.js || true
+  systemctl restart "${PANEL_SERVICE}.service" || true
+fi
+
+# Create global 'pending-ui' command to open the installer/management menu anytime
+INSTALLER_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ln -sf "${INSTALLER_ROOT}/bin/menu.sh" /usr/local/bin/pending-ui
+chmod +x "${INSTALLER_ROOT}/bin/menu.sh" "${INSTALLER_ROOT}/lib/actions/manage.sh" 2>/dev/null || true
+
+# Prompt to create/reset Admin Username & Password during install
+if [[ -f "/opt/pending-ui/backend/bootstrap-admin.js" ]]; then
+  echo
+  read -r -p "Create/reset Admin Username & Password now? [Y/n]: " SETUP_ADMIN
+  if [[ -z "$SETUP_ADMIN" || "$SETUP_ADMIN" =~ ^[Yy]$ ]]; then
+    (cd /opt/pending-ui && set -a && source "$ENV_FILE" && set +a && node backend/bootstrap-admin.js) || true
+    systemctl restart "${PANEL_SERVICE}.service" || true
+  fi
+fi
+
 echo "======================================"
 echo " Pending UI Installation Complete!"
 echo "======================================"
