@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source "$ROOT/lib/common.sh"
+source "$ROOT/lib/release.sh"
+
+require_root
+
+echo "======================================"
+echo "   Pending UI - Fresh Installation"
+echo "======================================"
+echo
+
+if [[ -e "$APP_DIR" ]]; then
+  die "Target path already exists: $APP_DIR (Use Repair/Update or remove first)"
+fi
+
+# 1. Release ဖိုင်ကို ရှာမယ် (releases/ ထဲကနေ အရင်ရှာ၊ မရှိရင် RELEASE_DIR မှာ ရှာ)
+SEARCH_DIR="$ROOT/releases"
+[[ -d "$SEARCH_DIR" ]] || SEARCH_DIR="$RELEASE_DIR"
+
+shopt -s nullglob
+archives=("$SEARCH_DIR"/pending-ui-*.tar.gz)
+shopt -u nullglob
+
+((${#archives[@]} > 0)) || die "No release archive found in $SEARCH_DIR"
+
+archive="${archives[-1]}"
+checksum="${archive}.sha256"
+signature="${archive}.asc"
+
+echo "[1/6] Verifying release archive: $(basename "$archive")"
+if command -v verify_release >/dev/null 2>&1; then
+  verify_release "$archive" "$checksum" "$signature"
+else
+  log "WARNING: verify_release not found, verifying SHA256 only..."
+  (cd "$(dirname "$archive")" && sha256sum -c "$(basename "$checksum")")
+fi
+
+# 2. System dependencies & Node.js 22 (required for node:sqlite)
+# Auto-install Xray if missing
+if ! command -v xray >/dev/null 2>&1; then
+  echo "[Xray] Xray-core not found. Installing automatically..."
+  bash -c "$(curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install || echo "WARNING: Xray auto-install failed. Run menu option 9 later."
+  systemctl enable --now xray 2>/dev/null || true
+else
+  echo "[Xray] Xray-core already installed."
+fi
+
+echo "[2/6] Checking system packages & Node.js..."
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y curl ca-certificates gnupg tar
+
+if ! command -v node >/dev/null 2>&1 || [[ "$(node -v | sed 's/v//' | cut -d. -f1)" -lt 22 ]]; then
+  echo "Installing Node.js 22 LTS..."
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  apt-get install -y nodejs
+fi
+echo "Using Node.js: $(node -v)"
+
+# 3. Create isolated directories & encryption key
+echo "[3/6] Creating isolated directories & encryption key..."
+mkdir -p "$APP_DIR" "$DATA_DIR" "$CONFIG_DIR" "$BACKUP_DIR" "$RELEASE_DIR"
+chmod 700 "$DATA_DIR" "$CONFIG_DIR" "$BACKUP_DIR"
+
+if [[ ! -f "$KEY_FILE" ]]; then
+  openssl rand -hex 32 > "$KEY_FILE"
+  chmod 600 "$KEY_FILE"
+fi
+
+# 4. Extract release & install Node dependencies
+echo "[4/6] Extracting application to $APP_DIR..."
+tar -xzf "$archive" -C "$APP_DIR" --strip-components=1 2>/dev/null || tar -xzf "$archive" -C "$APP_DIR"
+
+if [[ -f "$APP_DIR/package-lock.json" ]]; then
+  (cd "$APP_DIR" && npm ci --omit=dev)
+elif [[ -f "$APP_DIR/package.json" ]]; then
+  (cd "$APP_DIR" && npm install --omit=dev)
+fi
+
+# 5. Telegram Bot Configuration (Optional during install)
+echo "[5/6] Configuring environment..."
+ENV_FILE="$CONFIG_DIR/pending-ui.env"
+read -r -p "Enter Telegram Bot Token (leave empty to configure later): " TG_TOKEN
+read -r -p "Enter Telegram Admin Chat ID (optional): " TG_ADMIN_ID
+
+cat <<ENVEOF > "$ENV_FILE"
+PORT=${PANEL_PORT}
+HOST=${PANEL_HOST}
+DATA_DIR=${DATA_DIR}
+PENDING_UI_HOME=${APP_DIR}
+PENDING_UI_DATA_DIR=${DATA_DIR}
+KEY_FILE=${KEY_FILE}
+DB_PATH=${DATA_DIR}/panel.db
+TELEGRAM_BOT_TOKEN=${TG_TOKEN}
+TELEGRAM_ADMIN_ID=${TG_ADMIN_ID}
+SESSION_SECRET=$(openssl rand -hex 64)
+ENVEOF
+chmod 600 "$ENV_FILE"
+
+# 6. Create systemd services (Panel + Telegram Bot)
+echo "[6/6] Creating systemd services..."
+
+cat <<SVCEOF > "/etc/systemd/system/${PANEL_SERVICE}.service"
+[Unit]
+Description=Pending UI Web Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=${APP_DIR}
+EnvironmentFile=${ENV_FILE}
+ExecStart=/usr/bin/node ${APP_DIR}/backend/server.js
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+SVCEOF
+
+# Telegram bot entry point ရှိမှ bot service ကို ဖန်တီးမယ်
+BOT_ENTRY=""
+for candidate in "$APP_DIR/backend/telegram-bot.js" "$APP_DIR/backend/telegramBot.js" "$APP_DIR/backend/bot.js"; do
+  if [[ -f "$candidate" ]]; then
+    BOT_ENTRY="$candidate"
+    break
+  fi
+done
+
+if [[ -n "$BOT_ENTRY" ]]; then
+  cat <<BOTEOF > "/etc/systemd/system/${BOT_SERVICE}.service"
+[Unit]
+Description=Pending UI Telegram Sales Bot
+After=network-online.target ${PANEL_SERVICE}.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=${APP_DIR}
+EnvironmentFile=${ENV_FILE}
+ExecStart=/usr/bin/node ${BOT_ENTRY}
+Restart=always
+RestartSec=5
+TimeoutStopSec=45
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+BOTEOF
+fi
+
+systemctl daemon-reload
+systemctl enable --now "${PANEL_SERVICE}.service"
+
+if [[ -n "$BOT_ENTRY" ]]; then
+  systemctl enable --now "${BOT_SERVICE}.service"
+fi
+
+echo
+
+# 7. Network Access: Domain (Nginx + SSL) or Direct IP
+echo
+echo "[7/7] Configuring Web Access..."
+SERVER_IP="$(curl -fsS --max-time 5 https://api.ipify.org || hostname -I | awk '{print $1}')"
+read -r -p "Enter your Domain for Panel (leave empty to use VPS IP: ${SERVER_IP}): " PANEL_DOMAIN
+
+if [[ -n "$PANEL_DOMAIN" ]]; then
+  echo "Installing Nginx & Certbot for ${PANEL_DOMAIN}..."
+  apt-get install -y nginx certbot python3-certbot-nginx >/dev/null 2>&1 || true
+
+  cat <<NGXEOF > "/etc/nginx/sites-available/pending-ui"
+server {
+    listen 80;
+    server_name ${PANEL_DOMAIN};
+
+    location / {
+        proxy_pass http://127.0.0.1:${PANEL_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+NGXEOF
+  ln -sf /etc/nginx/sites-available/pending-ui /etc/nginx/sites-enabled/pending-ui
+  nginx -t && systemctl reload nginx
+
+  read -r -p "Run Certbot SSL for ${PANEL_DOMAIN} now? [y/N]: " RUN_SSL
+  if [[ "$RUN_SSL" =~ ^[Yy]$ ]]; then
+    certbot --nginx -d "${PANEL_DOMAIN}" || echo "WARNING: Certbot failed. You can run it later manually."
+    PANEL_ACCESS_URL="https://${PANEL_DOMAIN}"
+  else
+    PANEL_ACCESS_URL="http://${PANEL_DOMAIN}"
+  fi
+else
+  # Domain မရှိရင် IP နဲ့ သုံးမယ် (0.0.0.0 ကို ဖွင့်ပြီး port 3001 နဲ့ တိုက်ရိုက် ဝင်လို့ရအောင်)
+  sed -i "s/^HOST=.*/HOST=0.0.0.0/" "$ENV_FILE"
+  systemctl restart "${PANEL_SERVICE}.service"
+  PANEL_ACCESS_URL="http://${SERVER_IP}:${PANEL_PORT}"
+fi
+
+echo "======================================"
+echo " Pending UI Installation Complete!"
+echo "======================================"
+echo "Panel Service : systemctl status ${PANEL_SERVICE}"
+echo "Panel URL     : ${PANEL_ACCESS_URL:-$HEALTH_URL}"
+echo "Local Health  : ${HEALTH_URL}"
+if [[ -n "$BOT_ENTRY" ]]; then
+  echo "Bot Service   : systemctl status ${BOT_SERVICE}"
+fi
+echo "Config File   : ${ENV_FILE}"

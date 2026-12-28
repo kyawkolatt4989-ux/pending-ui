@@ -1,0 +1,18 @@
+# Sensitive keys & data
+staging-key/
+staging-data/
+staging/
+release-test-data/
+release-staging/
+logs/
+*.key
+*.pem
+*.env
+*.db
+
+# Backups & temp files
+*.bak
+*.before-*
+*.pre-*
+*.backup-*
+app-src/
