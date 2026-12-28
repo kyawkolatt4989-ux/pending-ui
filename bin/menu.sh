@@ -18,7 +18,7 @@ while true; do
   echo "  7) Uninstall"
   echo "  8) System Updates"
   echo "  9) Xray Update"
-  echo " 10) Panel Info & Settings (URL/Port/Admin/SSL)"
+  echo " 10) Panel Info & Settings (URL/Port/Admin/SSL/Backup/Bot)"
   echo
   echo "  0) Exit"
   echo
