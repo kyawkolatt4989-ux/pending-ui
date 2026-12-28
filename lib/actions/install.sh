@@ -211,6 +211,17 @@ else
   PANEL_ACCESS_URL="http://${SERVER_IP}:${PANEL_PORT}"
 fi
 
+# Ensure logo.svg exists in frontend so login/sidebar logos never break
+if [[ -d "/opt/pending-ui/frontend" && ! -f "/opt/pending-ui/frontend/logo.svg" ]]; then
+  cat <<'LOGOSVG' > /opt/pending-ui/frontend/logo.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48">
+  <rect x="4" y="6" width="36" height="36" rx="10" fill="#0f172a" stroke="#22c55e" stroke-width="2.5"/>
+  <path d="M15 24l6 6 12-12" fill="none" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="31" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">Pending <tspan fill="#22c55e">UI</tspan></text>
+</svg>
+LOGOSVG
+fi
+
 # Auto-patch CSP upgrade-insecure-requests so HTTP IP:PORT loads CSS/JS properly
 if [[ -f "/opt/pending-ui/backend/security.js" ]]; then
   sed -i "s/app\.use(helmet());/app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: { 'upgrade-insecure-requests': null } } }));/" /opt/pending-ui/backend/security.js || true
