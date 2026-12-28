@@ -182,5 +182,58 @@ if os.path.isdir(frontend):
         if old_sub in txt2:
             save(p, txt2.replace(old_sub, new_sub, 1))
 
+    # 7) frontend/index.html cache-buster + guaranteed inline WS toggle
+    p_html, html_txt = read(frontend, "index.html")
+    if p_html:
+        import re
+        html_txt = re.sub(r'src="([^"]*app\.js)(?:\?[^"]*)?"', r'src="\1?v=ws2"', html_txt)
+        if 'id="wsToggleInlineScript"' not in html_txt:
+            toggle_script = """
+<script id="wsToggleInlineScript">
+(function() {
+  function syncWsFields() {
+    var net = document.getElementById('inboundNetwork');
+    var proto = document.getElementById('inboundProtocol');
+    var wsBox = document.getElementById('wsFields');
+    var realBox = document.getElementById('realityFields');
+    var ssBox = document.getElementById('shadowsocksFields');
+    var listen = document.getElementById('inboundListen');
+    if (!net || !wsBox || !realBox) return;
+
+    var isVless = !proto || proto.value === 'VLESS';
+    var isWs = isVless && net.value === 'ws';
+
+    wsBox.classList.toggle('hidden', !isWs);
+    realBox.classList.toggle('hidden', !isVless || isWs);
+    if (ssBox) ssBox.classList.toggle('hidden', isVless);
+
+    if (listen && isWs && listen.value === '0.0.0.0') listen.value = '127.0.0.1';
+    if (listen && !isWs && listen.value === '127.0.0.1') listen.value = '0.0.0.0';
+  }
+
+  document.addEventListener('change', function(e) {
+    if (e.target && (e.target.id === 'inboundNetwork' || e.target.id === 'inboundProtocol')) {
+      syncWsFields();
+    }
+  });
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'addInboundBtn') {
+      setTimeout(syncWsFields, 50);
+    }
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncWsFields);
+  } else {
+    syncWsFields();
+  }
+})();
+</script>
+</body>"""
+            if "</body>" in html_txt:
+                html_txt = html_txt.replace("</body>", toggle_script, 1)
+            else:
+                html_txt += toggle_script
+        save(p_html, html_txt)
+
 print("PASS: vless-ws-tls backend + frontend patch verified")
 PY
