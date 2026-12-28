@@ -218,7 +218,8 @@ NGXEOF
 else
   # Domain မရှိရင် IP နဲ့ သုံးမယ် (0.0.0.0 ကို ဖွင့်ပြီး port 3001 နဲ့ တိုက်ရိုက် ဝင်လို့ရအောင်)
   sed -i "s/^HOST=.*/HOST=0.0.0.0/" "$ENV_FILE"
-  systemctl restart "${PANEL_SERVICE}.service"
+  [[ -x "$ROOT/lib/ip-limit-patch.sh" ]] && APP_DIR="$APP_DIR" "$ROOT/lib/ip-limit-patch.sh" || true
+systemctl restart "${PANEL_SERVICE}.service"
   PANEL_ACCESS_URL="http://${SERVER_IP}:${PANEL_PORT}"
 fi
 

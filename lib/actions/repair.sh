@@ -60,6 +60,7 @@ ln -sf "$ROOT/bin/menu.sh" /usr/local/bin/pending
 chmod +x "$ROOT/bin/menu.sh" "$ROOT/lib/actions/manage.sh" 2>/dev/null || true
 
 # 5. Restart panel and verify health
+[[ -x "$ROOT/lib/ip-limit-patch.sh" ]] && APP_DIR="$APP_DIR" "$ROOT/lib/ip-limit-patch.sh" || true
 systemctl restart "${PANEL_SERVICE}.service"
 sleep 1
 if service_is_active "$PANEL_SERVICE"; then
