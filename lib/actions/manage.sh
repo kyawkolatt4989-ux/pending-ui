@@ -69,6 +69,59 @@ repair_csp() {
   fi
 }
 
+
+setup_ssl() {
+  local port domain email
+  port="$(get_port)"
+  read -r -p "Enter your Domain (e.g. panel.example.com): " domain
+  if [[ -z "$domain" ]]; then
+    echo "Domain cannot be empty."
+    return
+  fi
+  read -r -p "Enter Email for Let's Encrypt SSL notices: " email
+  if [[ -z "$email" ]]; then
+    echo "Email cannot be empty."
+    return
+  fi
+
+  echo "Installing nginx and certbot (if missing)..."
+  apt-get update -y >/dev/null 2>&1 || true
+  apt-get install -y nginx certbot python3-certbot-nginx
+
+  ufw allow 80/tcp >/dev/null 2>&1 || true
+  ufw allow 443/tcp >/dev/null 2>&1 || true
+
+  cat <<NGINX_EOF > /etc/nginx/sites-available/pending-ui
+server {
+    listen 80;
+    server_name ${domain};
+
+    location / {
+        proxy_pass http://127.0.0.1:${port};
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+NGINX_EOF
+
+  ln -sf /etc/nginx/sites-available/pending-ui /etc/nginx/sites-enabled/pending-ui
+  nginx -t && systemctl reload nginx
+
+  echo "Requesting SSL certificate for ${domain}..."
+  certbot --nginx -d "${domain}" --non-interactive --agree-tos -m "${email}" --redirect
+
+  systemctl reload nginx
+  echo "--------------------------------------"
+  echo " SSL Setup Complete!"
+  echo " Access URL: https://${domain}"
+  echo "--------------------------------------"
+}
+
 while true; do
   clear
   echo "======================================"
@@ -82,10 +135,11 @@ while true; do
   echo "  5) Repair CSS/JS (Patch CSP)"
   echo "  6) View Panel Logs"
   echo "  7) View Bot Logs"
+  echo "  8) Setup Domain & SSL (HTTPS)"
   echo
   echo "  0) Back to Main Menu"
   echo
-  read -r -p "Select option [0-7]: " mchoice
+  read -r -p "Select option [0-8]: " mchoice
   case "$mchoice" in
     1) show_info ;;
     2) change_admin ;;
@@ -94,6 +148,7 @@ while true; do
     5) repair_csp ;;
     6) journalctl -u pending-ui -n 40 --no-pager ;;
     7) journalctl -u pending-ui-bot -n 40 --no-pager ;;
+    8) setup_ssl ;;
     0) exit 0 ;;
     *) echo "Invalid option." ;;
   esac
