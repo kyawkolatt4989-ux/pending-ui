@@ -214,10 +214,18 @@ fi
 # Ensure logo.svg exists in frontend so login/sidebar logos never break
 if [[ -d "/opt/pending-ui/frontend" && ! -f "/opt/pending-ui/frontend/logo.svg" ]]; then
   cat <<'LOGOSVG' > /opt/pending-ui/frontend/logo.svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" width="180" height="48">
-  <rect x="4" y="6" width="36" height="36" rx="10" fill="#0f172a" stroke="#22c55e" stroke-width="2.5"/>
-  <path d="M15 24l6 6 12-12" fill="none" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="50" y="31" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">Pending <tspan fill="#22c55e">UI</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 48" width="210" height="48">
+  <defs>
+    <linearGradient id="puiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5a0"/>
+      <stop offset="100%" stop-color="#00d9f5"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="5" width="38" height="38" rx="11" fill="#0b1220" stroke="url(#puiGrad)" stroke-width="2.5"/>
+  <path d="M16 32V16h9a6 6 0 0 1 0 12h-9" fill="none" stroke="url(#puiGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="31" cy="30" r="3.2" fill="#00f5a0"/>
+  <text x="52" y="31" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="0.4" fill="#00f5a0">Pending</text>
+  <text x="148" y="31" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="0.4" fill="#00d9f5">UI</text>
 </svg>
 LOGOSVG
 fi
