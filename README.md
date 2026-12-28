@@ -1,49 +1,58 @@
 # Pending UI Installer
 
-One-click installer for **Pending UI** web panel, **Telegram Sales Bot**, and **Xray-core**.
+Automated installer and management CLI for **Pending UI** (`pending`).
 
 ## System Requirements
-
-- **OS:** Ubuntu 20.04 LTS, Ubuntu 22.04 LTS, or Ubuntu 24.04 LTS (64-bit / x86_64) - *Ubuntu 22.04 / 24.04 LTS recommended*
-- **User:** root access
-- **Resources:** Minimum 1 vCPU, 512 MB RAM, 5 GB free disk space
+- **OS:** Ubuntu 20.04 / 22.04 / 24.04 LTS (64-bit)
+- **Access:** Root privileges (`sudo` or `root`)
 
 ## One-Click Installation
-
-Run this command as root on your Ubuntu VPS:
+Run the following command on a fresh VPS:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/kyawkolatt4989-ux/pending-ui/main/one-click.sh)
 ```
 
-## Management Menu
+During installation, you will be prompted to set a custom Panel Port (automatically allowed in `ufw`).
 
-After installation, open the interactive installer and management menu anytime from your terminal:
+## Quick Usage
+After installation, open the interactive management menu from anywhere using:
 
 ```bash
 pending
 ```
 
-### Menu Features
-- **1) Install** - Fresh installation with CSP patch, logo.svg setup, and admin creation
-- **2) Repair / 3) Update / 4) Rollback / 7) Uninstall** - Manage panel lifecycle
-- **5) Backup & 6) Restore** - Backup and restore panel data
-- **8) System Updates & 9) Xray Update** - Keep the server and Xray-core updated
-- **10) Panel Info & Settings** - View panel URL, port, and status; change admin username/password or panel port; restart services; patch CSP; and view logs
+## Management Menu Reference
+```text
+======================================
+       PENDING UI INSTALLER
+======================================
 
-## Features
+  1) Install
+  2) Repair
+  3) Update
+  4) Rollback
+  5) Backup
+  6) Restore
+  7) Uninstall
+  8) System Updates
+  9) Xray Update
+ 10) Panel Info & Settings (URL/Port/Admin/SSL/Backup/Bot)
 
-- Verified release archive (SHA256 + GPG signature)
-- Auto-generates SESSION_SECRET and configures isolated directories
-- Choice of **Domain (Nginx reverse proxy + Certbot SSL)** or **Direct VPS IP**
-- Auto-installs **Xray-core** if missing
-- Enables **Pending UI** (pending-ui.service) and **Telegram Sales Bot** (pending-ui-bot.service)
-
-## Useful Commands
-
-```bash
-pending
-systemctl status pending-ui
-systemctl status pending-ui-bot
-curl -s http://127.0.0.1:3001/api/health
+  0) Exit
 ```
+
+### Key Features
+- **Repair (Option 2):** SQLite integrity check, CSP auto-patch, `logo.svg` restoration, and service health check.
+- **Update (Option 3):** Automatic pre-update backup, release verification, CSP patch, and service restart.
+- **Backup & Restore (Options 5 & 6):** Stores compressed backups in `/var/backups/pending-ui/` with interactive restore.
+
+### Panel Info & Settings (Option 10)
+Inside `pending` -> `10`:
+- **1–7:** View Panel Info (URL/Port/Admin), Change Admin Username/Password, Change Port, Restart Panel, CSP Patch, View Panel/Bot Logs
+- **8:** Setup Domain & SSL (HTTPS via Nginx + Certbot)
+- **9:** Toggle Auto-Backup (Daily 3:00 AM, keeps last 7 days)
+- **10:** Telegram Bot Settings (Bot Token & Admin Chat ID)
+
+## License
+MIT License
