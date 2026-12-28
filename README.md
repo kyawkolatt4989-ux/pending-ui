@@ -25,3 +25,9 @@ systemctl status pending-ui
 systemctl status pending-ui-bot
 curl -s [http://127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health)
 ```
+
+## System Requirements
+
+- **OS:** Ubuntu 20.04 LTS, Ubuntu 22.04 LTS, or Ubuntu 24.04 LTS (64-bit / `x86_64`) — *Ubuntu 22.04 / 24.04 LTS recommended*
+- **User:** `root` access
+- **Resources:** Minimum 1 vCPU, 512 MB RAM, 5 GB free disk space
