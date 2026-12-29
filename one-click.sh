@@ -27,15 +27,42 @@ fi
 chmod +x "$INSTALL_DIR/bin/menu.sh" "$INSTALL_DIR/lib/actions/"*.sh 2>/dev/null || true
 
 # ==========================================================
-# 1. Patch bootstrap-admin.js & install.sh to show min 8 chars
+# 1. Password check: min 8 chars + instant error on < 8
 # ==========================================================
 patch_password_prompt() {
   local BOOTSTRAP="/opt/pending-ui/backend/bootstrap-admin.js"
   local INSTALL_SH="${INSTALL_DIR}/lib/actions/install.sh"
 
-  if [[ -f "$BOOTSTRAP" ]]; then
-    sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" "$BOOTSTRAP" || true
-  fi
+  apply_js_patch() {
+    python3 - <<'PY'
+import os
+path = "/opt/pending-ui/backend/bootstrap-admin.js"
+if not os.path.isfile(path):
+    raise SystemExit(0)
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+old = """  const password = await askHidden('New admin password (hidden): ');
+  const confirmPassword = await askHidden('Confirm password (hidden): ');
+
+  if (password.length < 8 || password.length > 128) {
+    throw new Error('Password must be 8-128 characters.');
+  }"""
+
+new = """  const password = await askHidden('New admin password (min 8 chars, hidden): ');
+  if (password.length < 8 || password.length > 128) {
+    throw new Error('ERROR: Password must be at least 8 characters (8-128 characters).');
+  }
+  const confirmPassword = await askHidden('Confirm password (hidden): ');"""
+
+if old in text:
+    text = text.replace(old, new)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+PY
+  }
+
+  apply_js_patch
 
   if [[ -f "$INSTALL_SH" ]]; then
     python3 - <<'PY'
@@ -44,7 +71,16 @@ with open(path, "r", encoding="utf-8") as f:
     text = f.read()
 
 target = 'node backend/bootstrap-admin.js'
-patch = 'sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; node backend/bootstrap-admin.js'
+patch = '''python3 -c '
+import os
+p="/opt/pending-ui/backend/bootstrap-admin.js"
+if os.path.isfile(p):
+    t=open(p,encoding="utf-8").read()
+    o="  const password = await askHidden(\x27New admin password (hidden): \x27);\\n  const confirmPassword = await askHidden(\x27Confirm password (hidden): \x27);\\n\\n  if (password.length < 8 || password.length > 128) {\\n    throw new Error(\x27Password must be 8-128 characters.\x27);\\n  }"
+    n="  const password = await askHidden(\x27New admin password (min 8 chars, hidden): \x27);\\n  if (password.length < 8 || password.length > 128) {\\n    throw new Error(\x27ERROR: Password must be at least 8 characters (8-128 characters).\x27);\\n  }\\n  const confirmPassword = await askHidden(\x27Confirm password (hidden): \x27);"
+    if o in t:
+        open(p,"w",encoding="utf-8").write(t.replace(o,n))
+' 2>/dev/null || true; node backend/bootstrap-admin.js'''
 
 if target in text and 'min 8 chars' not in text:
     text = text.replace(target, patch)
@@ -55,7 +91,22 @@ PY
 }
 
 # ==========================================================
-# 2. Pending UI - CSP-Compliant Dark Mode Setup
+# 2. Restore custom Protocol files from local backup if found
+# ==========================================================
+restore_custom_protocols() {
+  local BACKUP_TAR=""
+  BACKUP_TAR=$(ls -t /root/pending-ui-full-backup-*.tar.gz /root/pending-ui-final-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
+  if [[ -n "$BACKUP_TAR" && -d "/opt/pending-ui/backend" ]]; then
+    echo "[Protocols] Restoring custom backend files from $BACKUP_TAR..."
+    mkdir -p /root/pui-proto-tmp
+    tar -xzf "$BACKUP_TAR" -C /root/pui-proto-tmp
+    cp -a /root/pui-proto-tmp/pending-ui/backend/* /opt/pending-ui/backend/
+    rm -rf /root/pui-proto-tmp
+  fi
+}
+
+# ==========================================================
+# 3. Pending UI - CSP-Compliant Dark Mode Setup
 # ==========================================================
 apply_pending_ui_darkmode() {
   local APP_DIR="/opt/pending-ui/frontend"
@@ -285,4 +336,5 @@ PY
 
 patch_password_prompt
 "$INSTALL_DIR/bin/menu.sh"
+restore_custom_protocols
 apply_pending_ui_darkmode
