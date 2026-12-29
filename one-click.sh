@@ -26,9 +26,37 @@ fi
 
 chmod +x "$INSTALL_DIR/bin/menu.sh" "$INSTALL_DIR/lib/actions/"*.sh 2>/dev/null || true
 
-# ==========================================
-# Pending UI - CSP-Compliant Dark Mode Setup
-# ==========================================
+# ==========================================================
+# 1. Patch bootstrap-admin.js & install.sh to show min 8 chars
+# ==========================================================
+patch_password_prompt() {
+  local BOOTSTRAP="/opt/pending-ui/backend/bootstrap-admin.js"
+  local INSTALL_SH="${INSTALL_DIR}/lib/actions/install.sh"
+
+  if [[ -f "$BOOTSTRAP" ]]; then
+    sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" "$BOOTSTRAP" || true
+  fi
+
+  if [[ -f "$INSTALL_SH" ]]; then
+    python3 - <<'PY'
+path = "/opt/pending-ui-installer-new/lib/actions/install.sh"
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+target = 'node backend/bootstrap-admin.js'
+patch = 'sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; node backend/bootstrap-admin.js'
+
+if target in text and 'min 8 chars' not in text:
+    text = text.replace(target, patch)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+PY
+  fi
+}
+
+# ==========================================================
+# 2. Pending UI - CSP-Compliant Dark Mode Setup
+# ==========================================================
 apply_pending_ui_darkmode() {
   local APP_DIR="/opt/pending-ui/frontend"
   local HTML_PATH="${APP_DIR}/index.html"
@@ -255,6 +283,6 @@ PY
   systemctl restart pending-ui 2>/dev/null || true
 }
 
-# Run installer menu, then automatically ensure Dark Mode is applied
+patch_password_prompt
 "$INSTALL_DIR/bin/menu.sh"
 apply_pending_ui_darkmode
