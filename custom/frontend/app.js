@@ -2234,3 +2234,5 @@ document.addEventListener('click', event => {
     showLogin();
   }
 })();
+
+;window.__wsTlsBound=1;document.addEventListener("change",(e)=>{if(e.target&&e.target.id==="inboundProtocol"){const v=e.target.value;const r=document.getElementById("realityFields");const s=document.getElementById("shadowsocksFields");const w=document.getElementById("wsTlsFields");if(r)r.classList.toggle("hidden",v!=="VLESS");if(s)s.classList.toggle("hidden",v!=="SHADOWSOCKS");if(w)w.classList.toggle("hidden",v!=="VLESS_WS_TLS");}});
