@@ -144,6 +144,7 @@
                 <label for="inboundProtocol">Protocol</label>
                 <select id="inboundProtocol" required>
                   <option value="VLESS">VLESS + REALITY</option>
+                  <option value="VLESS_WS_TLS">VLESS + WS + TLS (CDN/Cloudflare)</option>
                   <option value="SHADOWSOCKS">Shadowsocks</option>
                 </select>
               </div>
@@ -188,6 +189,25 @@
               </div>
             </div>
 
+            
+            <div id="wsTlsFields" class="form-grid hidden">
+              <div>
+                <label for="wsPath">WebSocket Path</label>
+                <input id="wsPath" value="/vless-ws" placeholder="/vless-ws">
+              </div>
+              <div>
+                <label for="wsHost">Host / SNI (Domain)</label>
+                <input id="wsHost" placeholder="cdn.example.com">
+              </div>
+              <div>
+                <label for="tlsCertFile">TLS Cert File Path</label>
+                <input id="tlsCertFile" placeholder="/etc/ssl/certs/fullchain.pem">
+              </div>
+              <div>
+                <label for="tlsKeyFile">TLS Key File Path</label>
+                <input id="tlsKeyFile" placeholder="/etc/ssl/private/privkey.pem">
+              </div>
+            </div>
             <div id="shadowsocksFields" class="form-grid hidden">
               <div>
                 <label>Encryption Method</label>

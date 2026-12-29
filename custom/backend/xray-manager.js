@@ -17,6 +17,30 @@ function buildConfig(db) {
     const settings = readJson(inbound.settings_json);
     const network = settings.network || 'raw';
 
+    if (inbound.protocol === 'VLESS' && network === 'ws' && settings.security === 'tls') {
+      const ws = settings.ws || {};
+      const tls = settings.tls || {};
+      const clients = db.prepare(`SELECT username, client_uuid, email FROM clients WHERE inbound_id=? AND enabled=1 AND protocol='VLESS' ORDER BY id`).all(inbound.id);
+      const streamSettings = {
+        network: 'ws',
+        security: 'tls',
+        wsSettings: { path: ws.path || '/vless-ws', headers: ws.host ? { Host: ws.host } : {} },
+        tlsSettings: {
+          serverName: tls.serverName || ws.host || '',
+          certificates: (tls.certFile && tls.keyFile) ? [{ certificateFile: tls.certFile, keyFile: tls.keyFile }] : []
+        }
+      };
+      generated.push({
+        tag: inbound.tag, listen: inbound.listen, port: inbound.port, protocol: 'vless',
+        settings: {
+          clients: clients.map(c => ({ id: c.client_uuid, level: 0, email: c.email || c.username })),
+          decryption: 'none'
+        },
+        streamSettings
+      });
+      continue;
+    }
+
     if (inbound.protocol === 'VLESS') {
       const r = settings.reality || {};
       if (settings.security !== 'reality' || network !== 'raw' ||
