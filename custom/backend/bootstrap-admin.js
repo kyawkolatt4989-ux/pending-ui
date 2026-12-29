@@ -1,35 +1,49 @@
 const readline = require("readline");
+const { spawnSync } = require("child_process");
 const { hashPassword } = require("/opt/pending-ui/backend/auth");
 const db = require("/opt/pending-ui/backend/database");
-function ask(q, hidden = false) {
+
+function readLine(prompt) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    if (!hidden) return rl.question(q, (v) => { rl.close(); resolve(v.trim()); });
-    process.stdout.write(q);
-    process.stdin.setRawMode && process.stdin.setRawMode(true);
-    let buf = "";
-    const onData = (ch) => {
-      const s = ch.toString("utf8");
-      if (s === "\r" || s === "\n") {
-        process.stdin.removeListener("data", onData);
-        process.stdin.setRawMode && process.stdin.setRawMode(false);
-        rl.close(); process.stdout.write("\n"); resolve(buf);
-      } else if (s === "\u0003") process.exit(1);
-      else if (s === "\u007f" || s === "\b") buf = buf.slice(0, -1);
-      else buf += s;
-    };
-    process.stdin.on("data", onData);
+    rl.question(prompt, (v) => { rl.close(); resolve(v.trim()); });
   });
 }
+
+function readHidden(prompt) {
+  return new Promise((resolve, reject) => {
+    if (!process.stdin.isTTY) {
+      return readLine(prompt).then(resolve, reject);
+    }
+    process.stdout.write(prompt);
+    spawnSync("stty", ["-echo"], { stdio: "inherit" });
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.once("line", (line) => {
+      rl.close();
+      spawnSync("stty", ["echo"], { stdio: "inherit" });
+      process.stdout.write("\n");
+      resolve(line);
+    });
+    rl.once("SIGINT", () => {
+      spawnSync("stty", ["echo"], { stdio: "inherit" });
+      process.stdout.write("\n");
+      reject(new Error("Cancelled"));
+    });
+  });
+}
+
 (async () => {
-  const username = (await ask("New admin username [admin]: ")) || "admin";
-  const password = await ask("New admin password (min 8 chars, hidden): ", true);
+  const username = (await readLine("New admin username [admin]: ")) || "admin";
+  const password = await readHidden("New admin password (8-128 chars, hidden): ");
   if (password.length < 8 || password.length > 128) {
     throw new Error("ERROR: Password must be at least 8 characters (8-128 characters).");
   }
+  const confirm = await readHidden("Confirm admin password (hidden): ");
+  if (password !== confirm) {
+    throw new Error("ERROR: Passwords do not match.");
+  }
   const hash = await hashPassword(password);
-  const m = db;
-  const raw = (typeof m.prepare === "function") ? m : (typeof m.getDb === "function") ? await m.getDb() : (m.db || m);
+  const raw = (typeof db.prepare === "function") ? db : (typeof db.getDb === "function") ? await db.getDb() : (db.db || db);
   const cols = raw.prepare("PRAGMA table_info(admins)").all().map((c) => c.name);
   const ex = raw.prepare("SELECT id FROM admins WHERE username = ?").get(username);
   if (ex) raw.prepare("UPDATE admins SET password_hash = ? WHERE id = ?").run(hash, ex.id);
@@ -37,4 +51,8 @@ function ask(q, hidden = false) {
   else raw.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)").run(username, hash);
   console.log("ADMIN_UPDATED:", username);
   process.exit(0);
-})().catch((e) => { console.error(e.message || e); process.exit(1); });
+})().catch((e) => {
+  try { spawnSync("stty", ["echo"], { stdio: "inherit" }); } catch {}
+  console.error(e.message || e);
+  process.exit(1);
+});
