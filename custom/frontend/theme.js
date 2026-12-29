@@ -16,7 +16,8 @@
     }
     html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3, html[data-theme="dark"] h4,
     html[data-theme="dark"] strong, html[data-theme="dark"] b, html[data-theme="dark"] .value,
-    html[data-theme="dark"] .stat-value, html[data-theme="dark"] header *, html[data-theme="dark"] .brand * { color: #ffffff !important; opacity: 1 !important; }
+    html[data-theme="dark"] .stat-value, html[data-theme="dark"] header *, html[data-theme="dark"] .brand *,
+    html[data-theme="dark"] .logo * { color: #ffffff !important; opacity: 1 !important; }
     html[data-theme="dark"] p, html[data-theme="dark"] label, html[data-theme="dark"] span, html[data-theme="dark"] small,
     html[data-theme="dark"] .subtitle, html[data-theme="dark"] .muted, html[data-theme="dark"] .field-hint { color: #e2e8f0 !important; opacity: 1 !important; }
     html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea {
