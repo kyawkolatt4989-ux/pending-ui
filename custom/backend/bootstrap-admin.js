@@ -84,12 +84,11 @@ async function main() {
     throw new Error('Username must be 3-32 letters, numbers or underscores.');
   }
 
-  const password = await askHidden('New admin password (hidden): ');
-  const confirmPassword = await askHidden('Confirm password (hidden): ');
-
+  const password = await askHidden('New admin password (min 8 chars, hidden): ');
   if (password.length < 8 || password.length > 128) {
-    throw new Error('Password must be 8-128 characters.');
+    throw new Error('ERROR: Password must be at least 8 characters (8-128 characters).');
   }
+  const confirmPassword = await askHidden('Confirm password (hidden): ');
 
   if (password !== confirmPassword) {
     throw new Error('Passwords do not match.');

@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pending UI</title>
-<link rel="stylesheet" href="/style.css?v=darkfix2">
+<link rel="stylesheet" href="/style.css?v=20261212-kkl1">
 </head>
 <body>
 <div id="loginPage" class="login-wrap">
   <form id="loginForm" class="login-card">
-    <img class="login-logo" src="/logo.svg?v=5" alt="Pending UI Logo">
+    <img class="login-logo" src="/logo.svg" alt="Pending UI Logo">
     <p class="muted" id="loginBrandLabel">Sign in to Pending UI</p>
     <label>Username</label>
     <input id="username" autocomplete="username" required>
@@ -22,7 +22,7 @@
 
 <div id="app" class="app hidden">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><img class="sidebar-logo" src="/logo.svg?v=5" alt="Pending UI Logo"></div>
+    <div class="brand"><img class="sidebar-logo" src="/logo.svg" alt="Pending UI Logo"></div>
     <div class="menu-label">MAIN MENU</div>
     <button class="nav active" data-page="Dashboard">▦ <span>Dashboard</span></button>
     <button class="nav" data-page="Inbounds">⇄ <span>Inbounds</span></button>
@@ -37,7 +37,7 @@
     <div class="sidebar-bottom">
       <div class="admin-label">SIGNED IN AS</div>
       <b id="adminName">admin</b>
-            <button id="logoutBtn" class="logout">↪ Sign out</button>
+      <button id="logoutBtn" class="logout">↪ Sign out</button>
     </div>
   </aside>
 
@@ -46,8 +46,7 @@
       <button id="menuToggle" class="mobile-menu">☰</button>
       <div><b id="pageTitle">Dashboard</b><small>VPN Management</small></div>
 <span class="status"><i></i> Panel Online</span>
-      <button id="themeToggleBtn" type="button">🌙 Dark</button>
-      </header>
+    </header>
 
     <section class="content">
       <div id="dashboardPage">
@@ -156,23 +155,6 @@
               <div>
                 <label for="inboundListen">Listen IP</label>
                 <input id="inboundListen" value="0.0.0.0" required>
-              </div>
-              <div>
-                <label for="inboundNetwork">Transport / Network</label>
-                <select id="inboundNetwork">
-                  <option value="raw">RAW (REALITY)</option>
-                  <option value="ws">WS + TLS (Cloudflare)</option>
-                </select>
-              </div>
-            </div>
-            <div id="wsFields" class="form-grid hidden">
-              <div>
-                <label for="wsPath">WS Path</label>
-                <input id="wsPath" value="/ws" placeholder="/ws">
-              </div>
-              <div>
-                <label for="wsHost">WS Host / Domain (SNI)</label>
-                <input id="wsHost" placeholder="e.g. vpn.yourdomain.com">
               </div>
             </div>
             <div id="realityFields" class="form-grid">
@@ -806,53 +788,11 @@
   </main>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="/app.js?v=ws2"></script>
+  <script src="/app.js?v=20261216-order-modal1"></script>
 
 <footer class="site-footer">
   <span>© 2026 Pending UI</span>
   <span>Created by <strong>KKL</strong></span>
 </footer>
-
-<script id="wsToggleInlineScript">
-(function() {
-  function syncWsFields() {
-    var net = document.getElementById('inboundNetwork');
-    var proto = document.getElementById('inboundProtocol');
-    var wsBox = document.getElementById('wsFields');
-    var realBox = document.getElementById('realityFields');
-    var ssBox = document.getElementById('shadowsocksFields');
-    var listen = document.getElementById('inboundListen');
-    if (!net || !wsBox || !realBox) return;
-
-    var isVless = !proto || proto.value === 'VLESS';
-    var isWs = isVless && net.value === 'ws';
-
-    wsBox.classList.toggle('hidden', !isWs);
-    realBox.classList.toggle('hidden', !isVless || isWs);
-    if (ssBox) ssBox.classList.toggle('hidden', isVless);
-
-    if (listen && isWs && listen.value === '0.0.0.0') listen.value = '127.0.0.1';
-    if (listen && !isWs && listen.value === '127.0.0.1') listen.value = '0.0.0.0';
-  }
-
-  document.addEventListener('change', function(e) {
-    if (e.target && (e.target.id === 'inboundNetwork' || e.target.id === 'inboundProtocol')) {
-      syncWsFields();
-    }
-  });
-  document.addEventListener('click', function(e) {
-    if (e.target && e.target.id === 'addInboundBtn') {
-      setTimeout(syncWsFields, 50);
-    }
-  });
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncWsFields);
-  } else {
-    syncWsFields();
-  }
-})();
-</script>
-
-<script src="/theme.js?v=1"></script>
 </body>
 </html>

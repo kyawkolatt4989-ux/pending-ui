@@ -20,19 +20,6 @@ function makeLink(db, client, inbound) {
   })();
 
   if (client.protocol === 'VLESS') {
-    if (s.network === 'ws') {
-      const wsHost = s.wsHost || s.sni || host;
-      const wsPath = s.wsPath || '/ws';
-      const q = new URLSearchParams({
-        type: 'ws',
-        security: 'tls',
-        path: wsPath,
-        host: wsHost,
-        sni: wsHost,
-        encryption: 'none'
-      });
-      return `vless://${client.client_uuid}@${wsHost}:443?${q.toString()}#${encodeURIComponent(client.username)}`;
-    }
     const r = s.reality || {};
     if (!client.client_uuid || !r.publicKey ||
         !r.shortIds?.[0] || !r.serverNames?.[0]) return '';

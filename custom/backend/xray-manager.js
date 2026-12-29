@@ -19,24 +19,6 @@ function buildConfig(db) {
 
     if (inbound.protocol === 'VLESS') {
       const r = settings.reality || {};
-      if (network === 'ws') {
-        const wsPath = settings.wsPath || '/ws';
-        const wsHost = settings.wsHost || '';
-        const wsClients = activeClients.map(c => ({ id: c.client_uuid, level: 0, email: c.email || c.username }));
-        inbounds.push({
-          tag: inbound.tag,
-          port: inbound.port,
-          listen: '127.0.0.1',
-          protocol: 'vless',
-          settings: { clients: wsClients, decryption: 'none' },
-          streamSettings: {
-            network: 'ws',
-            security: 'none',
-            wsSettings: { path: wsPath, ...(wsHost ? { headers: { Host: wsHost } } : {}) }
-          }
-        });
-        continue;
-      }
       if (settings.security !== 'reality' || network !== 'raw' ||
           !r.dest || !Array.isArray(r.serverNames) || !r.serverNames.length ||
           !r.encryptedPrivateKey || !Array.isArray(r.shortIds) || !r.shortIds.length)

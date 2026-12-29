@@ -26,7 +26,7 @@ module.exports = function (app, db, requireAuth) {
 
   function validReality(r) {
     if (!r || typeof r !== 'object') return 'REALITY settings are required';
-    if (r.network !== 'raw' && r.network !== 'ws') return 'Only RAW or WS transport is supported';
+    if (r.network !== 'raw') return 'Only RAW transport is supported';
     if (typeof r.dest !== 'string' || !/^[a-zA-Z0-9.-]+:\d{1,5}$/.test(r.dest)) return 'Invalid destination host:port';
     if (typeof r.serverName !== 'string' || !/^[a-zA-Z0-9.-]+$/.test(r.serverName)) return 'Invalid Server Name';
     if (typeof r.publicKey !== 'string' || !r.publicKey.trim()) return 'Generate a REALITY key pair first';
@@ -105,11 +105,7 @@ module.exports = function (app, db, requireAuth) {
         return res.status(400).json({ error: 'Key session expired. Generate a new key pair.' });
 
       settings = {
-        security: (b.security === 'tls' || b.network === 'ws') ? (b.security || 'tls') : 'reality',
-        network: (b.network === 'ws') ? 'ws' : 'raw',
-        wsPath: b.wsPath || '/ws',
-        wsHost: b.wsHost || '',
-        sni: b.sni || b.wsHost || '',
+        security: 'reality', network: 'raw',
         reality: {
           dest: r.dest, serverNames: [r.serverName],
           publicKey: pending.publicKey, shortIds: [pending.shortId],
@@ -193,11 +189,7 @@ module.exports = function (app, db, requireAuth) {
         return res.status(400).json({ error: 'Generate a new REALITY key pair before changing key details' });
       }
       settings = {
-        security: (b.security === 'tls' || b.network === 'ws') ? (b.security || 'tls') : 'reality',
-        network: (b.network === 'ws') ? 'ws' : 'raw',
-        wsPath: b.wsPath || '/ws',
-        wsHost: b.wsHost || '',
-        sni: b.sni || b.wsHost || '',
+        security: 'reality', network: 'raw',
         reality: {
           dest: r.dest, serverNames: [r.serverName],
           publicKey: r.publicKey, shortIds: [r.shortId],
