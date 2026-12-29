@@ -293,7 +293,7 @@ const start = src.lastIndexOf("app.post(", idx);
 const endMarker = "\n  });";
 const endIdx = src.indexOf(endMarker, idx);
 if (start === -1 || endIdx === -1) process.exit(0);
-const replacement = [
+const lines = [
   "  app.post('/api/telegram/test', requireAuth, async (_req, res) => {",
   "    try {",
   "      const encToken = get('telegram_token');",
@@ -313,8 +313,8 @@ const replacement = [
   "      return res.status(500).json({ error: (err && err.message) || 'Failed to send test message.' });",
   "    }",
   "  });"
-].join("
-");
+];
+const replacement = lines.join(String.fromCharCode(10));
 fs.writeFileSync(p, src.slice(0, start) + replacement + src.slice(endIdx + endMarker.length), "utf8");
 EOFNODE
   if ! node --check "$core_file" >/dev/null 2>&1; then
