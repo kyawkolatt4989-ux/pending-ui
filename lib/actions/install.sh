@@ -290,8 +290,7 @@ const src = fs.readFileSync(p, "utf8");
 const idx = src.indexOf("/api/telegram/test");
 if (idx === -1) process.exit(0);
 const start = src.lastIndexOf("app.post(", idx);
-const endMarker = "
-  });";
+const endMarker = "\n  });";
 const endIdx = src.indexOf(endMarker, idx);
 if (start === -1 || endIdx === -1) process.exit(0);
 const replacement = [
