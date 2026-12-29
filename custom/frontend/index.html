@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pending UI</title>
+<link rel="stylesheet" href="/style.css?v=darkfix2">
+</head>
+<body>
+<div id="loginPage" class="login-wrap">
+  <form id="loginForm" class="login-card">
+    <img class="login-logo" src="/logo.svg?v=5" alt="Pending UI Logo">
+    <p class="muted" id="loginBrandLabel">Sign in to Pending UI</p>
+    <label>Username</label>
+    <input id="username" autocomplete="username" required>
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p id="loginError" class="error"></p>
+    <button type="submit" class="primary full">Sign in</button>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><img class="sidebar-logo" src="/logo.svg?v=5" alt="Pending UI Logo"></div>
+    <div class="menu-label">MAIN MENU</div>
+    <button class="nav active" data-page="Dashboard">▦ <span>Dashboard</span></button>
+    <button class="nav" data-page="Inbounds">⇄ <span>Inbounds</span></button>
+    <button class="nav" data-page="Clients">♙ <span>Clients</span></button>
+    <button class="nav" data-page="Packages">▣ <span>Packages</span></button>
+    <button class="nav" data-page="Customers">♙ <span>Customers</span></button>
+    <button class="nav" data-page="Orders">▤ <span>Orders</span></button>
+    <button class="nav" data-page="Xray">⚙ <span>Xray Configuration</span></button>
+    <button class="nav" data-page="Traffic">▥ <span>Traffic</span></button>
+    <div class="menu-label">SYSTEM</div>
+    <button class="nav" data-page="Settings">⚙ <span>Settings</span></button>
+    <div class="sidebar-bottom">
+      <div class="admin-label">SIGNED IN AS</div>
+      <b id="adminName">admin</b>
+            <button id="logoutBtn" class="logout">↪ Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="menuToggle" class="mobile-menu">☰</button>
+      <div><b id="pageTitle">Dashboard</b><small>VPN Management</small></div>
+<span class="status"><i></i> Panel Online</span>
+      <button id="themeToggleBtn" type="button">🌙 Dark</button>
+      </header>
+
+    <section class="content">
+      <div id="dashboardPage">
+        <div class="welcome">
+          <div><h1>Dashboard</h1><p id="dashboardWelcome">Welcome to Pending UI management panel.</p></div>
+          <button class="refresh" id="refreshBtn">↻ Refresh</button>
+        </div>
+
+        <div class="stats">
+          <article class="stat-card">
+            <div class="stat-icon blue">♙</div>
+            <p>Total Clients</p><strong id="totalClients">0</strong>
+            <small>Registered clients</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon green">✓</div>
+            <p>Enabled Clients</p><strong id="activeClients">0</strong>
+            <small>Active accounts</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon purple">▥</div>
+            <p>CPU Usage</p><strong id="cpuUsage">--</strong>
+            <small>Server load estimate</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon orange">▣</div>
+            <p>Memory Usage</p><strong id="ramUsage">--</strong>
+            <small id="ramDetail">Server RAM</small>
+          </article>
+        </div>
+
+        <div class="stats secondary-stats">
+          <article class="stat-card">
+            <div class="stat-icon orange">⊘</div>
+            <p>Disabled Clients</p><strong id="disabledClients">0</strong>
+            <small>Disabled accounts</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon orange">◷</div>
+            <p>Expired Clients</p><strong id="expiredClients">0</strong>
+            <small>Past expiry date</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon blue">↑</div>
+            <p>Upload Traffic</p><strong id="uploadTraffic">0 B</strong>
+            <small>Total recorded upload</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon purple">↓</div>
+            <p>Download Traffic</p><strong id="downloadTraffic">0 B</strong>
+            <small>Total recorded download</small>
+          </article>
+        </div>
+
+        <div class="panels">
+          <article class="panel-card">
+            <h3>Server Information</h3>
+            <div class="info-row"><span>Operating System</span><b id="osName">--</b></div>
+            <div class="info-row"><span>Server Uptime</span><b id="uptime">--</b></div>
+            <div class="info-row"><span>Node.js</span><b id="nodeVersion">--</b></div>
+            <div class="info-row"><span>Disk Usage</span><b id="diskUsage">--</b></div>
+            <div class="info-row"><span>Active Inbounds</span><b id="inboundCount">--</b></div>
+            <div class="info-row"><span>Xray Service</span><b id="xrayStatus">Checking...</b></div>
+            <div class="info-row"><span>Panel Status</span><b class="online">Online</b></div>
+          </article>
+          <article class="panel-card">
+            <h3>Quick Overview</h3>
+            <p class="muted">Live overview of your VPN server and engine.</p>
+            <div class="overview-status"><span>VPN Engine</span><b id="xrayOverview">Checking...</b></div>
+            <div class="overview-status"><span>Inbound Connections</span><b id="inboundOverview">--</b></div>
+            <p class="overview-note">Traffic totals are cumulative values recorded by the panel. Online client status is not shown without a reliable connection signal.</p>
+          </article>
+        </div>
+      </div>
+
+      <section id="inboundsPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Inbounds</h1>
+            <p>Manage your VPN inbound connections.</p>
+          </div>
+          <button id="addInboundBtn" class="primary">+ Add Inbound</button>
+        </div>
+
+        <div id="inboundFormCard" class="panel-card hidden">
+          <h3 id="inboundFormTitle">Add New Inbound</h3>
+          <form id="inboundForm" class="inbound-form">
+            <div class="form-grid">
+              <div>
+                <label for="inboundTag">Inbound Tag</label>
+                <input id="inboundTag" required minlength="2" maxlength="64"
+                  pattern="[A-Za-z0-9_.-]+" placeholder="e.g. vless-443">
+              </div>
+              <div>
+                <label for="inboundProtocol">Protocol</label>
+                <select id="inboundProtocol" required>
+                  <option value="VLESS">VLESS + REALITY</option>
+                  <option value="SHADOWSOCKS">Shadowsocks</option>
+                </select>
+              </div>
+              <div>
+                <label for="inboundPort">Port</label>
+                <input id="inboundPort" type="number" min="1" max="65535"
+                  required placeholder="443">
+              </div>
+              <div>
+                <label for="inboundListen">Listen IP</label>
+                <input id="inboundListen" value="0.0.0.0" required>
+              </div>
+              <div>
+                <label for="inboundNetwork">Transport / Network</label>
+                <select id="inboundNetwork">
+                  <option value="raw">RAW (REALITY)</option>
+                  <option value="ws">WS + TLS (Cloudflare)</option>
+                </select>
+              </div>
+            </div>
+            <div id="wsFields" class="form-grid hidden">
+              <div>
+                <label for="wsPath">WS Path</label>
+                <input id="wsPath" value="/ws" placeholder="/ws">
+              </div>
+              <div>
+                <label for="wsHost">WS Host / Domain (SNI)</label>
+                <input id="wsHost" placeholder="e.g. vpn.yourdomain.com">
+              </div>
+            </div>
+            <div id="realityFields" class="form-grid">
+              <div>
+                <label for="realityDest">REALITY Destination</label>
+                <input id="realityDest" value="www.google.com:443"
+                  placeholder="www.google.com:443">
+              </div>
+              <div>
+                <label for="realityServerName">Server Name (SNI)</label>
+                <input id="realityServerName" value="www.google.com"
+                  placeholder="www.google.com">
+              </div>
+              <div>
+                <label for="realityPublicKey">Public Key</label>
+                <input id="realityPublicKey" readonly placeholder="Generate key pair">
+              </div>
+              <div>
+                <label for="realityShortId">Short ID</label>
+                <input id="realityShortId" readonly placeholder="Generate key pair">
+              </div>
+              <div>
+                <button type="button" id="generateRealityBtn" class="refresh">
+                  Generate REALITY Keys
+                </button>
+                <small class="field-hint">Private Key ကို Server မှာသာ လုံခြုံစွာ သိမ်းထားမယ်။</small>
+              </div>
+              <div>
+                <label>Transport</label>
+                <input value="RAW (TCP) — Fixed" readonly>
+              </div>
+            </div>
+
+            <div id="shadowsocksFields" class="form-grid hidden">
+              <div>
+                <label>Encryption Method</label>
+                <input value="aes-256-gcm" readonly>
+              </div>
+              <div>
+                <label>Transport</label>
+                <input value="RAW (TCP) — Fixed" readonly>
+              </div>
+            </div>
+
+            <label class="check-line">
+              <input id="inboundEnabled" type="checkbox" checked>
+              Enable this inbound
+            </label>
+            <p id="inboundFormError" class="error"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveInboundBtn">Save Inbound</button>
+              <button type="button" class="refresh" id="cancelInboundBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card inbound-list-card">
+          <div class="inbound-list-heading">
+            <div>
+              <h3>Inbound List</h3>
+              <p class="muted" id="inboundCount">Loading...</p>
+            </div>
+            <button id="refreshInboundsBtn" class="refresh">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table">
+              <thead>
+                <tr>
+                  <th>Tag</th><th>Protocol</th><th>Port</th>
+                  <th>Listen</th><th>Clients</th><th>Status</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inboundTableBody">
+                <tr><td colspan="7" class="empty-cell">Loading inbounds...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="inboundPageError" class="error"></p>
+          <div id="inboundEmpty" class="empty-state hidden">
+            <strong>No inbounds yet</strong>
+            <p>Create your first inbound connection.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="clientsPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Clients</h1>
+            <p>Create and manage VLESS + REALITY and Shadowsocks accounts.</p>
+          </div>
+          <button id="addClientBtn" class="primary">+ Add Client</button>
+        </div>
+
+        <div id="clientFormCard" class="panel-card hidden">
+          <h3 id="clientFormTitle">Add New Client</h3>
+          <form id="clientForm">
+            <div class="form-grid">
+              <div>
+                <label for="clientUsername">Client Name</label>
+                <input id="clientUsername" required minlength="2" maxlength="32"
+                  pattern="[A-Za-z0-9_.-]+" placeholder="e.g. user001">
+              </div>
+              <div>
+                <label for="clientInbound">Inbound</label>
+                <select id="clientInbound" required>
+                  <option value="">Loading inbounds...</option>
+                </select>
+              </div>
+              <div>
+                <label for="clientTraffic">Traffic Limit (GB)</label>
+                <input id="clientTraffic" type="number" min="0" max="100000" step="any"
+                  value="0" required>
+                <small class="field-hint">0 means unlimited.</small>
+              </div>
+              <div>
+                <label for="clientExpiry">Expiry Date</label>
+                <input id="clientExpiry" type="date">
+                <small class="field-hint">Leave empty for no expiry date.</small>
+              </div>
+              <div>
+                <label for="clientIpLimit">IP Limit (Devices)</label>
+                <input id="clientIpLimit" type="number" min="0" max="100" step="1" value="0">
+                <small class="field-hint">0 means unlimited devices.</small>
+              </div>
+            </div>
+            <p id="clientFormError" class="error"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveClientBtn">Create Client</button>
+              <button type="button" class="refresh" id="cancelClientBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="client-summary-grid">
+  <div class="client-stat"><span>Clients</span><strong id="statClients">0</strong></div>
+  <div class="client-stat"><span>Online</span><strong id="statOnline">0</strong></div>
+  <div class="client-stat"><span>Ended</span><strong id="statEnded">0</strong></div>
+  <div class="client-stat"><span>Depleting</span><strong id="statDepleting">0</strong></div>
+  <div class="client-stat"><span>Disabled</span><strong id="statDisabled">0</strong></div>
+  <div class="client-stat"><span>Active</span><strong id="statActive">0</strong></div>
+</div>
+<div class="panel-card client-list-card">
+          <div class="inbound-list-heading client-heading">
+            <div>
+              <h3>Clients</h3>
+              <p class="muted" id="clientCount">Loading...</p>
+            </div>
+            <div class="client-toolbar">
+              <select id="clientSort" class="client-sort" aria-label="Sort clients">
+                <option value="oldest">Oldest first</option>
+                <option value="newest">Newest first</option>
+              </select>
+              <button id="deleteSelectedClientsBtn" class="table-action danger" disabled>Delete Selected (0)</button>
+              <button id="refreshClientsBtn" class="refresh">↻ Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table client-table">
+              <thead>
+                <tr>
+                  <th class="select-col"><input id="selectAllClients" type="checkbox" aria-label="Select all clients"></th>
+                  <th>Actions</th><th>Enabled</th><th>Online</th><th>Client</th>
+                  <th>Attached inbounds</th><th>Traffic</th><th>Speed</th>
+                  <th>Remaining</th><th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="clientTableBody">
+                <tr><td colspan="10" class="empty-cell">Loading clients...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="clientPageError" class="error"></p>
+          <div id="clientEmpty" class="empty-state hidden">
+            <strong>No clients yet</strong>
+            <p>Create your first VPN client account.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="packagesPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Packages</h1>
+            <p>Create and manage VPN subscription packages.</p>
+          </div>
+          <button id="addPackageBtn" class="primary">+ Add Package</button>
+        </div>
+
+        <div id="packageFormCard" class="panel-card hidden">
+          <h3 id="packageFormTitle">Add New Package</h3>
+          <form id="packageForm">
+            <div class="form-grid">
+              <div>
+                <label for="packageName">Package Name</label>
+                <input id="packageName" required maxlength="80" placeholder="e.g. 30 Days - 100 GB">
+              </div>
+              <div>
+                <label for="packagePrice">Price</label>
+                <input id="packagePrice" type="number" min="0" step="any" required value="0">
+              </div>
+              <div>
+                <label for="packageCurrency">Currency Symbol / Code</label>
+                <input id="packageCurrency" type="text" maxlength="20" required
+                  placeholder="e.g. MMK / THB / USD / Ks / ฿ / $">
+                <small class="field-hint">ငွေကြေးအမည် သို့မဟုတ် သင်ပြလိုသော ငွေကြေးသင်္ကေတကို ရိုက်ထည့်ပါ။ ဥပမာ MMK, THB, USD, Ks, ฿, $</small>
+                <small class="field-hint">Preview: <strong id="packageCurrencyPreview">0</strong></small>
+              </div>
+              <div>
+                <label for="packageDuration">Duration (Days)</label>
+                <input id="packageDuration" type="number" min="1" max="3650" required value="30">
+              </div>
+              <div>
+                <label for="packageTraffic">Traffic Limit (GB)</label>
+                <input id="packageTraffic" type="number" min="0" max="100000" step="any" required value="0">
+                <small class="field-hint">0 means unlimited.</small>
+              </div>
+              <div>
+                <label for="packageProtocol">Protocol</label>
+                <select id="packageProtocol" required>
+                  <option value="BOTH">Both (VLESS + Shadowsocks)</option>
+                  <option value="VLESS">VLESS + REALITY</option>
+                  <option value="SHADOWSOCKS">Shadowsocks</option>
+                </select>
+              </div>
+              <div>
+                <label for="packageDescription">Description</label>
+                <input id="packageDescription" maxlength="500" placeholder="Optional details">
+              </div>
+            </div>
+            <p id="packageFormError" class="error"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="savePackageBtn">Save Package</button>
+              <button type="button" class="refresh" id="cancelPackageBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="inbound-list-heading">
+            <div>
+              <h3>Package List</h3>
+              <p class="muted" id="packageCount">Loading...</p>
+            </div>
+            <button id="refreshPackagesBtn" class="refresh">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table">
+              <thead>
+                <tr>
+                  <th>Package</th><th>Price</th><th>Duration</th>
+                  <th>Traffic</th><th>Protocol</th><th>Status</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="packageTableBody">
+                <tr><td colspan="7" class="empty-cell">Loading packages...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="packagePageMessage" class="muted"></p>
+        </div>
+      </section>
+
+
+      <section id="customersPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Customers</h1>
+            <p>Manage customers and their attached VPN clients.</p>
+          </div>
+          <button id="addCustomerBtn" class="primary">+ Add Customer</button>
+        </div>
+
+        <div id="customerFormCard" class="panel-card hidden">
+          <h3 id="customerFormTitle">Add New Customer</h3>
+          <form id="customerForm">
+            <div class="form-grid">
+              <div>
+                <label for="customerName">Customer Name</label>
+                <input id="customerName" maxlength="100" required placeholder="Customer name">
+              </div>
+              <div>
+                <label for="customerTelegramId">Telegram ID</label>
+                <input id="customerTelegramId" inputmode="numeric" maxlength="25" placeholder="e.g. 123456789">
+              </div>
+              <div>
+                <label for="customerTelegramUsername">Telegram Username</label>
+                <input id="customerTelegramUsername" maxlength="64" placeholder="@username">
+              </div>
+              <div>
+                <label for="customerPhone">Phone Number</label>
+                <input id="customerPhone" maxlength="40" placeholder="Optional">
+              </div>
+              <div>
+                <label for="customerStatus">Status</label>
+                <select id="customerStatus">
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </div>
+              <div>
+                <label for="customerNotes">Notes</label>
+                <input id="customerNotes" maxlength="1000" placeholder="Optional notes">
+              </div>
+            </div>
+            <p id="customerFormError" class="error"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveCustomerBtn">Save Customer</button>
+              <button type="button" class="refresh" id="cancelCustomerBtn">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="attachClientsCard" class="panel-card hidden">
+          <div class="inbound-list-heading">
+            <div>
+              <h3 id="attachClientsTitle">Attach VPN Clients</h3>
+              <p class="muted">Select the VPN clients belonging to this customer.</p>
+            </div>
+          </div>
+          <div id="attachClientsList" class="customer-client-list">
+            <p class="muted">Loading clients...</p>
+          </div>
+          <p id="attachClientsError" class="error"></p>
+          <div class="form-actions">
+            <button type="button" id="saveAttachedClientsBtn" class="primary">Save Client Assignments</button>
+            <button type="button" id="cancelAttachedClientsBtn" class="refresh">Cancel</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="inbound-list-heading">
+            <div>
+              <h3>Customer List</h3>
+              <p class="muted" id="customerCount">Loading...</p>
+            </div>
+            <button id="refreshCustomersBtn" class="refresh">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Telegram</th>
+                  <th>Phone</th>
+                  <th>VPN Clients</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customerTableBody">
+                <tr><td colspan="6" class="empty-cell">Loading customers...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="customerPageMessage" class="muted"></p>
+        </div>
+      </section>
+
+      <section id="xrayPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Xray Configuration</h1>
+            <p>Validate and apply your VPN server configuration.</p>
+          </div>
+          <button id="refreshXrayBtn" class="refresh">↻ Refresh</button>
+        </div>
+
+        <div class="panel-card xray-config-card">
+          <h3>Configuration Status</h3>
+          <p class="muted">
+            Preview checks the generated configuration without changing the live server.
+          </p>
+          <div class="xray-actions">
+            <button type="button" id="previewXrayBtn" class="refresh">
+              Preview Configuration
+            </button>
+            <button type="button" id="applyXrayBtn" class="primary" disabled>
+              Apply Configuration
+            </button>
+          </div>
+          <div id="xrayPreviewResult" class="xray-result">
+            Click Preview Configuration to validate your current settings.
+          </div>
+          <p id="xrayPageError" class="error"></p>
+          <p class="field-hint">
+            Applying restarts Xray briefly. The previous configuration is backed up
+            automatically. Do not close this page while applying.
+          </p>
+        </div>
+      </section>
+
+      <section id="trafficPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Traffic Usage</h1>
+            <p>Monitor upload and download usage for every VPN client.</p>
+          </div>
+          <button id="refreshTrafficBtn" class="refresh">↻ Refresh</button>
+        </div>
+
+        <div class="stats traffic-stats">
+          <article class="stat-card">
+            <div class="stat-icon blue">↑</div>
+            <p>Total Upload</p>
+            <strong id="trafficUpload">0 B</strong>
+            <small>All clients combined</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon green">↓</div>
+            <p>Total Download</p>
+            <strong id="trafficDownload">0 B</strong>
+            <small>All clients combined</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon purple">▥</div>
+            <p>Total Used</p>
+            <strong id="trafficTotal">0 B</strong>
+            <small>Upload + Download</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon orange">♙</div>
+            <p>Monitored Clients</p>
+            <strong id="trafficClientCount">0</strong>
+            <small id="trafficUpdated">Usage updates every 60 seconds</small>
+          </article>
+        </div>
+
+        <div class="panel-card traffic-list-card">
+          <div class="inbound-list-heading">
+            <div>
+              <h3>Client Traffic Details</h3>
+              <p class="muted">Traffic limits are measured in GB.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table traffic-table">
+              <thead>
+                <tr>
+                  <th>Client</th><th>Protocol</th><th>Upload</th>
+                  <th>Download</th><th>Total Used</th>
+                  <th>Limit Usage</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="trafficTableBody">
+                <tr><td colspan="7" class="empty-cell">Loading traffic...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="trafficPageError" class="error"></p>
+        </div>
+      </section>
+
+
+      <section id="ordersPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Orders</h1>
+            <p>Review customer payments and manage VPN orders.</p>
+          </div>
+          <button class="refresh" id="refreshOrdersBtn">↻ Refresh</button>
+        </div>
+
+        <div class="panel-card orders-card">
+          <div class="orders-toolbar">
+            <div>
+              <h3>Order Management</h3>
+              <p class="muted">Approve only after checking the payment screenshot.</p>
+            </div>
+            <select id="ordersStatusFilter" aria-label="Filter orders">
+              <option value="">All Orders</option>
+              <option value="PENDING">Pending</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="inbound-table orders-table">
+              <thead>
+                <tr>
+                  <th>Order</th><th>Customer</th><th>Package</th>
+                  <th>Payment</th><th>Protocol</th><th>Status</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr><td colspan="7" class="empty-cell">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="ordersPageMessage" class="settings-message"></p>
+        </div>
+      </section>
+
+      <section id="settingsPage" class="hidden">
+        <div class="welcome">
+          <div>
+            <h1>Advanced Settings</h1>
+            <p>Configure your VPN server and default client options.</p>
+          </div>
+        </div>
+
+        <div class="panel-card settings-card">
+          <h3>Server Configuration</h3>
+          <form id="settingsForm" class="settings-form">
+            <label for="serverHost">Server Host / IP Address</label>
+            <input id="serverHost" type="text" maxlength="253" required
+              placeholder="e.g. 203.159.94.159">
+            <small class="field-hint">Domain or IP only. No protocol or port.</small>
+
+            <hr class="settings-divider">
+            <h3>New Client Defaults</h3>
+
+            <label for="defaultTrafficLimit">Default Traffic Limit (GB)</label>
+            <input id="defaultTrafficLimit" type="number" min="0" max="100000"
+              step="any" required>
+            <small class="field-hint">0 means unlimited traffic.</small>
+
+            <label for="defaultExpiryDays">Default Expiry (Days)</label>
+            <input id="defaultExpiryDays" type="number" min="0" max="3650"
+              step="1" required>
+            <small class="field-hint">0 means no expiry date.</small>
+
+            <p id="settingsMessage" class="settings-message" aria-live="polite"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveSettingsBtn">Save Settings</button>
+              <button type="button" class="refresh" id="reloadSettingsBtn">Reload</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel-card telegram-card">
+          <h3>Telegram Bot Settings</h3>
+          <p class="field-hint">Configure Telegram Bot API access for Pending UI.</p>
+          <form id="telegramSettingsForm" class="settings-form">
+            <div class="telegram-tabs" role="tablist" aria-label="Telegram settings">
+              <button type="button" class="telegram-tab active" data-tab="general" role="tab" aria-selected="true">General</button>
+              <button type="button" class="telegram-tab" data-tab="notifications" role="tab" aria-selected="false">Notifications</button>
+            </div>
+
+            <div id="telegramGeneralPanel" class="telegram-tab-panel">
+            <h4 class="telegram-section-title">General</h4>
+
+            <label class="telegram-toggle" for="telegramEnabled">
+              <input id="telegramEnabled" type="checkbox">
+              <span>Enable Telegram Bot</span>
+            </label>
+
+            <label for="telegramToken">Telegram Token</label>
+            <div class="telegram-token-wrap">
+              <input id="telegramToken" type="password" maxlength="256"
+                autocomplete="new-password"
+                placeholder="Configured; leave blank to keep current token">
+              <button type="button" id="telegramTokenToggle" class="telegram-token-toggle" aria-label="Show token">Show</button>
+            </div>
+            <small id="telegramTokenStatus" class="field-hint">Token is encrypted when saved.</small>
+
+            <label for="telegramAdminChatIds">Admin Chat ID(s)</label>
+            <input id="telegramAdminChatIds" type="text" maxlength="2000"
+              placeholder="-1001234567890:42, 123456789">
+            <small class="field-hint">Comma-separated. Forum topic suffix: chatId:topicId. Use /id in your bot or @userinfobot to find an ID.</small>
+
+            <label for="telegramWelcomeMessage">Customer Welcome Message</label>
+            <textarea id="telegramWelcomeMessage" rows="5" maxlength="4000"
+              placeholder="Write your own welcome message for customers..."></textarea>
+            <small class="field-hint">Sent when a customer starts your Telegram Bot. No default welcome message is used.</small>
+
+            <label for="telegramPaymentInstructions">Payment Instructions</label>
+            <textarea id="telegramPaymentInstructions" rows="5" maxlength="4000"
+              placeholder="Enter your payment methods and instructions..."></textarea>
+            <small class="field-hint">Shown to customers when they place an order and need to submit payment proof.</small>
+
+            <label for="telegramLanguage">Telegram Bot Language</label>
+            <select id="telegramLanguage">
+              <option value="en">English</option>
+              <option value="my">မြန်မာ (Burmese)</option>
+              <option value="auto">Auto (English fallback)</option>
+            </select>
+
+            <label for="telegramApiServer">Telegram API Server</label>
+            <input id="telegramApiServer" type="url" maxlength="500"
+              placeholder="Blank uses https://api.telegram.org">
+            <small class="field-hint">Use a trusted HTTPS API server, or leave blank for the official Telegram API.</small>
+            </div>
+
+            <div id="telegramNotificationsPanel" class="telegram-tab-panel hidden" hidden>
+              <h4 class="telegram-section-title">Notifications</h4>
+              <div class="telegram-notice">
+                <strong>Notification delivery is not enabled yet.</strong>
+                <p>Bot connection and test messages are available in General. Client expiry, traffic limit and other automatic alerts will be added when the notification service is implemented.</p>
+              </div>
+            </div>
+
+            <p id="telegramSettingsMessage" class="settings-message" aria-live="polite"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="saveTelegramSettingsBtn">Save Changes</button>
+              <button type="button" class="refresh" id="testTelegramBtn">Send Test Message</button>
+            </div>
+            <small class="field-hint">Save changes before testing. Token is never displayed after saving.</small>
+          </form>
+        </div>
+
+        <div class="panel-card password-card">
+          <h3>Admin Password</h3>
+          <p class="field-hint">Change the password used to sign in to Pending UI.</p>
+          <form id="passwordForm" class="settings-form">
+            <label for="currentAdminPassword">Current Password</label>
+            <input id="currentAdminPassword" type="password"
+              autocomplete="current-password" maxlength="256" required>
+
+            <label for="newAdminPassword">New Password</label>
+            <input id="newAdminPassword" type="password"
+              autocomplete="new-password" minlength="6" maxlength="256" required>
+            <small class="field-hint">Minimum 6 characters.</small>
+
+            <label for="confirmAdminPassword">Confirm New Password</label>
+            <input id="confirmAdminPassword" type="password"
+              autocomplete="new-password" minlength="6" maxlength="256" required>
+
+            <p id="passwordMessage" class="settings-message" aria-live="polite"></p>
+            <div class="form-actions">
+              <button type="submit" class="primary" id="changePasswordBtn">
+                Change Password
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+      <p id="pageError" class="error"></p>
+    </section>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="/app.js?v=ws2"></script>
+
+<footer class="site-footer">
+  <span>© 2026 Pending UI</span>
+  <span>Created by <strong>KKL</strong></span>
+</footer>
+
+<script id="wsToggleInlineScript">
+(function() {
+  function syncWsFields() {
+    var net = document.getElementById('inboundNetwork');
+    var proto = document.getElementById('inboundProtocol');
+    var wsBox = document.getElementById('wsFields');
+    var realBox = document.getElementById('realityFields');
+    var ssBox = document.getElementById('shadowsocksFields');
+    var listen = document.getElementById('inboundListen');
+    if (!net || !wsBox || !realBox) return;
+
+    var isVless = !proto || proto.value === 'VLESS';
+    var isWs = isVless && net.value === 'ws';
+
+    wsBox.classList.toggle('hidden', !isWs);
+    realBox.classList.toggle('hidden', !isVless || isWs);
+    if (ssBox) ssBox.classList.toggle('hidden', isVless);
+
+    if (listen && isWs && listen.value === '0.0.0.0') listen.value = '127.0.0.1';
+    if (listen && !isWs && listen.value === '127.0.0.1') listen.value = '0.0.0.0';
+  }
+
+  document.addEventListener('change', function(e) {
+    if (e.target && (e.target.id === 'inboundNetwork' || e.target.id === 'inboundProtocol')) {
+      syncWsFields();
+    }
+  });
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'addInboundBtn') {
+      setTimeout(syncWsFields, 50);
+    }
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncWsFields);
+  } else {
+    syncWsFields();
+  }
+})();
+</script>
+
+<script src="/theme.js?v=1"></script>
+</body>
+</html>
