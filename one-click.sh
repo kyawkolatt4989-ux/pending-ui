@@ -13,7 +13,13 @@ if [ -d /opt/pending-ui ]; then
   fi
   ENV="/etc/pending-ui-new/pending-ui.env"; [ -f "$ENV" ] || ENV="/opt/pending-ui/.env"
   if [ -f /opt/pending-ui/backend/bootstrap-admin.js ] && [ -f "$ENV" ]; then
-    (cd /opt/pending-ui && set -a && source "$ENV" && set +a && node backend/bootstrap-admin.js) || true
+    read -r -p "New admin username [admin]: " U < /dev/tty; U=${U:-admin}
+    IFS= read -r -s -p "New admin password (8-128 chars, hidden): " P < /dev/tty; echo ""
+    [ "${#P}" -ge 8 ] && [ "${#P}" -le 128 ] || { echo "ERROR: Password must be at least 8 characters (8-128 characters)."; exit 1; }
+    IFS= read -r -s -p "Confirm admin password (hidden): " C < /dev/tty; echo ""
+    [ "$P" = "$C" ] || { echo "ERROR: Passwords do not match."; exit 1; }
+    (cd /opt/pending-ui && set -a && source "$ENV" && set +a && PENDING_ADMIN_USER="$U" PENDING_ADMIN_PASS="$P" node backend/bootstrap-admin.js)
+    unset P C
   fi
   systemctl restart pending-ui 2>/dev/null || true
 fi
