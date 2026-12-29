@@ -32,10 +32,7 @@ function buildConfig(db) {
       };
       generated.push({
         tag: inbound.tag, listen: inbound.listen, port: inbound.port, protocol: 'vless',
-        settings: {
-          clients: clients.map(c => ({ id: c.client_uuid, level: 0, email: c.email || c.username })),
-          decryption: 'none'
-        },
+        settings: { clients: clients.map(c => ({ id: c.client_uuid, level: 0, email: c.email || c.username })), decryption: 'none' },
         streamSettings
       });
       continue;

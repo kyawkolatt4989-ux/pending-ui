@@ -114,7 +114,6 @@ function updateInboundProtocolFields() {
   const protocol = $('inboundProtocol').value;
   $('realityFields').classList.toggle('hidden', protocol !== 'VLESS');
   $('shadowsocksFields').classList.toggle('hidden', protocol !== 'SHADOWSOCKS');
-  if ($('wsTlsFields')) $('wsTlsFields').classList.toggle('hidden', protocol !== 'VLESS_WS_TLS');
 }
 
 async function generateRealityKeys() {
