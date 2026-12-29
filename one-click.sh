@@ -8,7 +8,8 @@ chmod +x "$DIR/bin/menu.sh" "$DIR/lib/actions/"*.sh 2>/dev/null || true
 if [ -d /opt/pending-ui ]; then
   [ -d "$DIR/custom/backend" ] && cp -a "$DIR/custom/backend/." /opt/pending-ui/backend/ 2>/dev/null || true
   [ -d "$DIR/custom/frontend" ] && cp -a "$DIR/custom/frontend/." /opt/pending-ui/frontend/ 2>/dev/null || true
-  if [ -f /opt/pending-ui/frontend/index.html ] && [ -f /opt/pending-ui/frontend/theme.js ]; then
+  if [ -f /opt/pending-ui/frontend/index.html ]; then
+    [ -s /opt/pending-ui/frontend/theme.js ] || printf "document.documentElement.dataset.theme=\"dark\";localStorage.setItem(\"theme\",\"dark\");\n" > /opt/pending-ui/frontend/theme.js
     grep -q "theme.js" /opt/pending-ui/frontend/index.html || sed -i "s|</head>|<script src=\"/theme.js\"></script></head>|" /opt/pending-ui/frontend/index.html
   fi
   ENV="/etc/pending-ui-new/pending-ui.env"; [ -f "$ENV" ] || ENV="/opt/pending-ui/.env"
@@ -22,4 +23,8 @@ if [ -d /opt/pending-ui ]; then
     unset P C
   fi
   systemctl restart pending-ui 2>/dev/null || true
+  sleep 2
+  PORT="$(grep -E "^PORT=" "$ENV" 2>/dev/null | tail -n1 | cut -d= -f2 | tr -d "\"' " || true)"
+  PORT="${PORT:-4989}"
+  curl -fsS "http://127.0.0.1:${PORT}/api/health" && echo "" || echo "WARN: Health check on port ${PORT} failed"
 fi
