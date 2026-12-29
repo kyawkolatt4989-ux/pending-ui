@@ -25,4 +25,236 @@ elif [[ ! -d "$INSTALL_DIR" ]]; then
 fi
 
 chmod +x "$INSTALL_DIR/bin/menu.sh" "$INSTALL_DIR/lib/actions/"*.sh 2>/dev/null || true
-exec "$INSTALL_DIR/bin/menu.sh"
+
+# ==========================================
+# Pending UI - CSP-Compliant Dark Mode Setup
+# ==========================================
+apply_pending_ui_darkmode() {
+  local APP_DIR="/opt/pending-ui/frontend"
+  local HTML_PATH="${APP_DIR}/index.html"
+  local CSS_PATH="${APP_DIR}/style.css"
+  local THEME_JS="${APP_DIR}/theme.js"
+
+  if [[ ! -f "$HTML_PATH" || ! -f "$CSS_PATH" ]]; then
+    return 0
+  fi
+
+  echo "[DarkMode] Applying CSP-compliant Dark Mode..."
+  cat <<'JSEOF' > "$THEME_JS"
+(function () {
+  function applyTheme(mode) {
+    var dark = mode === 'dark';
+    document.documentElement.classList.toggle('dark-mode', dark);
+    document.body.classList.toggle('dark-mode', dark);
+    try {
+      localStorage.setItem('pending_ui_theme', dark ? 'dark' : 'light');
+    } catch (e) {}
+    var btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+    }
+  }
+
+  function init() {
+    var saved = 'light';
+    try {
+      saved = localStorage.getItem('pending_ui_theme') || 'light';
+    } catch (e) {}
+    applyTheme(saved);
+
+    var btn = document.getElementById('themeToggleBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var isDark = document.body.classList.contains('dark-mode');
+        applyTheme(isDark ? 'light' : 'dark');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+JSEOF
+
+  python3 - <<'PY'
+import re
+
+css_path = "/opt/pending-ui/frontend/style.css"
+with open(css_path, "r", encoding="utf-8") as f:
+    css = f.read()
+
+for marker in ["/* Independent sidebar scroll */", "/* PENDING_UI_DARK_MODE */"]:
+    if marker in css:
+        css = css.split(marker)[0].rstrip() + "\n"
+
+dark_css = """
+/* PENDING_UI_DARK_MODE */
+#themeToggleBtn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html.dark-mode,
+body.dark-mode,
+body.dark-mode .app,
+body.dark-mode .main,
+body.dark-mode .content,
+body.dark-mode .login-wrap {
+  background: #0b1120 !important;
+  color: #f1f5f9 !important;
+}
+
+body.dark-mode .sidebar {
+  background: #0f172a !important;
+  border-right: 1px solid #1e293b !important;
+  color: #f1f5f9 !important;
+}
+body.dark-mode .topbar {
+  background: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+  color: #f8fafc !important;
+  position: relative;
+  z-index: 20;
+}
+body.dark-mode .sidebar-bottom { border-top-color: #1e293b !important; }
+body.dark-mode .nav { color: #cbd5e1 !important; background: transparent !important; }
+body.dark-mode .nav:hover { background: #1e293b !important; color: #f8fafc !important; }
+body.dark-mode .nav.active { background: #1e293b !important; color: #38bdf8 !important; box-shadow: none !important; }
+body.dark-mode .logout { background: #1e293b !important; color: #f87171 !important; border: 1px solid #334155 !important; }
+body.dark-mode .status { background: #064e3b !important; color: #6ee7b7 !important; }
+body.dark-mode #themeToggleBtn { background: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+
+body.dark-mode .content div[class*="card"],
+body.dark-mode .content div[class*="stat"],
+body.dark-mode .content div[class*="box"],
+body.dark-mode .content div[class*="panel"],
+body.dark-mode .content div[class*="wrap"],
+body.dark-mode .content section > div,
+body.dark-mode .content .welcome,
+body.dark-mode .login-card,
+body.dark-mode .card,
+body.dark-mode .panel,
+body.dark-mode .stat-card,
+body.dark-mode .modal,
+body.dark-mode .modal-card,
+body.dark-mode .modal-content,
+body.dark-mode .table-wrap,
+body.dark-mode table,
+body.dark-mode .toolbar,
+body.dark-mode .filters {
+  background-color: #111827 !important;
+  background: #111827 !important;
+  color: #f1f5f9 !important;
+  border-color: #1e293b !important;
+}
+
+body.dark-mode .content .grid > div,
+body.dark-mode .content .stats > div,
+body.dark-mode .content .cards > div {
+  background: #111827 !important;
+  border: 1px solid #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+body.dark-mode thead,
+body.dark-mode th {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+body.dark-mode td {
+  background: #111827 !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+body.dark-mode tr:hover td {
+  background: #1a2436 !important;
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode b,
+body.dark-mode strong,
+body.dark-mode label,
+body.dark-mode p,
+body.dark-mode li,
+body.dark-mode span:not(.status) {
+  color: #e2e8f0 !important;
+}
+body.dark-mode .muted,
+body.dark-mode .menu-label,
+body.dark-mode .admin-label,
+body.dark-mode .topbar small,
+body.dark-mode small {
+  color: #94a3b8 !important;
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+}
+
+body.dark-mode button:not(.primary):not(.nav):not(.logout):not(#themeToggleBtn) {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #334155 !important;
+}
+body.dark-mode button.primary {
+  background: #1876c9 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .content { padding: 16px !important; }
+  .welcome { padding-top: 8px !important; }
+}
+"""
+
+with open(css_path, "w", encoding="utf-8") as f:
+    f.write(css + dark_css)
+
+html_path = "/opt/pending-ui/frontend/index.html"
+with open(html_path, "r", encoding="utf-8") as f:
+    html = f.read()
+
+html = re.sub(r'<button[^>]*id="themeToggleBtn"[^>]*>.*?</button>\s*', '', html, flags=re.S)
+html = re.sub(r'<style[^>]*id="pendingThemeStyle"[^>]*>.*?</style>\s*', '', html, flags=re.S)
+html = re.sub(r'<script[^>]*id="pendingThemeScript"[^>]*>.*?</script>\s*', '', html, flags=re.S)
+html = re.sub(r'<script[^>]*src="/theme\.js[^"]*"[^>]*></script>\s*', '', html, flags=re.S)
+
+target = '<span class="status"><i></i> Panel Online</span>'
+btn_html = '<button id="themeToggleBtn" type="button">🌙 Dark</button>'
+if target in html:
+    html = html.replace(target, target + "\n      " + btn_html, 1)
+
+if "</body>" in html:
+    html = html.replace("</body>", '<script src="/theme.js?v=darkfix2"></script>\n</body>', 1)
+
+html = re.sub(r'style\.css\?v=[^"]*', 'style.css?v=darkfix2', html)
+
+with open(html_path, "w", encoding="utf-8") as f:
+    f.write(html)
+PY
+
+  systemctl restart pending-ui 2>/dev/null || true
+}
+
+# Run installer menu, then automatically ensure Dark Mode is applied
+"$INSTALL_DIR/bin/menu.sh"
+apply_pending_ui_darkmode
