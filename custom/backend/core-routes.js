@@ -181,10 +181,28 @@ module.exports = function registerCoreRoutes(app, db, requireAuth) {
     });
   });
 
-  app.post('/api/telegram/test', requireAuth, (_req, res) => {
-    res.status(503).json({
-      error: 'Telegram test is disabled during staging. No message was sent.'
-    });
+  app.post('/api/telegram/test', requireAuth, async (_req, res) => {
+    try {
+      const encToken = get('telegram_token');
+      const token = encToken ? secretStore.decryptSecret(encToken) : '';
+      const chatId = (get('telegram_chat_id') || get('telegram_admin_chat_id') || get('telegram_admin_chat_ids') || '').split(',')[0].trim();
+      if (!token || !chatId) {
+        return res.status(400).json({ error: 'Telegram bot token or chat ID is not configured.' });
+      }
+      const apiBase = (get('telegram_api_server') || 'https://api.telegram.org').replace(/\/+$/, '');
+      const tgRes = await fetch(`${apiBase}/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: 'Pending UI Telegram test message OK.' })
+      });
+      const data = await tgRes.json().catch(() => ({}));
+      if (!tgRes.ok || !data.ok) {
+        return res.status(502).json({ error: data.description || 'Telegram API rejected test message.' });
+      }
+      return res.json({ ok: true, message: 'Test message sent.' });
+    } catch (err) {
+      return res.status(500).json({ error: (err && err.message) || 'Failed to send test message.' });
+    }
   });
 
   app.put('/api/auth/password', requireAuth, async (req, res, next) => {
