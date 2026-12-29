@@ -283,45 +283,49 @@ patch_pending_ui_telegram_test() {
   [ -f "$core_file" ] || return 0
   tmp_bak="$(mktemp)"
   cp -a "$core_file" "$tmp_bak"
-  node -e '
-    const fs = require("fs");
-    const p = process.argv[1];
-    const lines = fs.readFileSync(p, "utf8").split("
+  node - <<'EOFNODE' "$core_file"
+const fs = require("fs");
+const p = process.argv[2];
+const src = fs.readFileSync(p, "utf8");
+const idx = src.indexOf("/api/telegram/test");
+if (idx === -1) process.exit(0);
+const start = src.lastIndexOf("app.post(", idx);
+const endMarker = "
+  });";
+const endIdx = src.indexOf(endMarker, idx);
+if (start === -1 || endIdx === -1) process.exit(0);
+const replacement = [
+  "  app.post('/api/telegram/test', requireAuth, async (_req, res) => {",
+  "    try {",
+  "      const encToken = get('telegram_token');",
+  "      const token = encToken ? secretStore.decryptSecret(encToken) : '';",
+  "      const chatId = (get('telegram_chat_id') || get('telegram_admin_chat_id') || get('telegram_admin_chat_ids') || '').split(',')[0].trim();",
+  "      if (!token || !chatId) return res.status(400).json({ error: 'Telegram bot token or chat ID is not configured.' });",
+  "      const apiBase = (get('telegram_api_server') || 'https://api.telegram.org').replace(/\/+$/, '');",
+  "      const tgRes = await fetch(`${apiBase}/bot${token}/sendMessage`, {",
+  "        method: 'POST',",
+  "        headers: { 'Content-Type': 'application/json' },",
+  "        body: JSON.stringify({ chat_id: chatId, text: 'Pending UI Telegram test message OK.' })",
+  "      });",
+  "      const data = await tgRes.json().catch(() => ({}));",
+  "      if (!tgRes.ok || !data.ok) return res.status(502).json({ error: data.description || 'Telegram API rejected test message.' });",
+  "      return res.json({ ok: true, message: 'Test message sent.' });",
+  "    } catch (err) {",
+  "      return res.status(500).json({ error: (err && err.message) || 'Failed to send test message.' });",
+  "    }",
+  "  });"
+].join("
 ");
-    const idx = lines.findIndex(l => l.includes("/api/telegram/test"));
-    if (idx === -1) process.exit(0);
-    let start = idx;
-    while (start > 0 && !lines[start].includes("app.post(")) start--;
-    let end = start, depth = 0, started = false;
-    for (let i = start; i < lines.length; i++) {
-      for (const ch of lines[i]) { if (ch === "(") { depth++; started = true; } else if (ch === ")") depth--; }
-      if (started && depth <= 0 && lines[i].includes(");")) { end = i; break; }
-    }
-    const replacement = [
-      "  app.post('/api/telegram/test', requireAuth, async (_req, res) => {",
-      "    try {",
-      "      const encToken = get('telegram_token');",
-      "      const token = encToken ? secretStore.decryptSecret(encToken) : '';",
-      "      const chatId = (get('telegram_chat_id') || get('telegram_admin_chat_id') || get('telegram_admin_chat_ids') || '').split(',')[0].trim();",
-      "      if (!token || !chatId) return res.status(400).json({ error: 'Telegram bot token or chat ID is not configured.' });",
-      "      const apiBase = (get('telegram_api_server') || 'https://api.telegram.org').replace(/\/+$/, '');",
-      "      const tgRes = await fetch(, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chatId, text: 'Pending UI Telegram test message OK.' }) });",
-      "      const data = await tgRes.json().catch(() => ({}));",
-      "      if (!tgRes.ok || !data.ok) return res.status(502).json({ error: data.description || 'Telegram API rejected test message.' });",
-      "      return res.json({ ok: true, message: 'Test message sent.' });",
-      "    } catch (err) { return res.status(500).json({ error: (err && err.message) || 'Failed to send test message.' }); }",
-      "  });"
-    ];
-    lines.splice(start, end - start + 1, ...replacement);
-    fs.writeFileSync(p, lines.join("
-"), "utf8");
-  ' "$core_file"
+fs.writeFileSync(p, src.slice(0, start) + replacement + src.slice(endIdx + endMarker.length), "utf8");
+EOFNODE
   if ! node --check "$core_file" >/dev/null 2>&1; then
     cp -a "$tmp_bak" "$core_file"
     rm -f "$tmp_bak"
+    echo "[WARN] Telegram route patch rolled back."
     return 1
   fi
   rm -f "$tmp_bak"
+  echo "[OK] Telegram test route patched."
 }
 
 patch_pending_ui_telegram_test || true
