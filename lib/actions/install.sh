@@ -261,7 +261,7 @@ if [[ -f "/opt/pending-ui/backend/bootstrap-admin.js" ]]; then
   echo
   read -r -p "Create/reset Admin Username & Password now? [Y/n]: " SETUP_ADMIN
   if [[ -z "$SETUP_ADMIN" || "$SETUP_ADMIN" =~ ^[Yy]$ ]]; then
-    (cd /opt/pending-ui && set -a && source "$ENV_FILE" && set +a && sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; cp -f /opt/pending-ui-installer-new/custom/backend/bootstrap-admin.js /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; node backend/bootstrap-admin.js) || true
+    (cd /opt/pending-ui && set -a && source "$ENV_FILE" && set +a && sed -i "s/New admin password (hidden):/New admin password (min 8 chars, hidden):/g" /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; cp -f /opt/pending-ui-installer-new/custom/backend/bootstrap-admin.js /opt/pending-ui/backend/bootstrap-admin.js 2>/dev/null || true; set -a; [ -f /etc/pending-ui-new/pending-ui.env ] && source /etc/pending-ui-new/pending-ui.env; [ -f /etc/pending-ui/pending-ui.env ] && source /etc/pending-ui/pending-ui.env; set +a; node backend/bootstrap-admin.js) || true
     systemctl restart "${PANEL_SERVICE}.service" || true
   fi
 fi
