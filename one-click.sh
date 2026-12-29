@@ -33,8 +33,7 @@ patch_password_prompt() {
   local BOOTSTRAP="/opt/pending-ui/backend/bootstrap-admin.js"
   local INSTALL_SH="${INSTALL_DIR}/lib/actions/install.sh"
 
-  apply_js_patch() {
-    python3 - <<'PY'
+  python3 - <<'PY'
 import os
 path = "/opt/pending-ui/backend/bootstrap-admin.js"
 if not os.path.isfile(path):
@@ -60,9 +59,6 @@ if old in text:
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 PY
-  }
-
-  apply_js_patch
 
   if [[ -f "$INSTALL_SH" ]]; then
     python3 - <<'PY'
@@ -91,17 +87,14 @@ PY
 }
 
 # ==========================================================
-# 2. Restore custom Protocol files from local backup if found
+# 2. Apply custom Protocols & Frontend directly from GitHub
 # ==========================================================
 restore_custom_protocols() {
-  local BACKUP_TAR=""
-  BACKUP_TAR=$(ls -t /root/pending-ui-full-backup-*.tar.gz /root/pending-ui-final-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
-  if [[ -n "$BACKUP_TAR" && -d "/opt/pending-ui/backend" ]]; then
-    echo "[Protocols] Restoring custom backend files from $BACKUP_TAR..."
-    mkdir -p /root/pui-proto-tmp
-    tar -xzf "$BACKUP_TAR" -C /root/pui-proto-tmp
-    cp -a /root/pui-proto-tmp/pending-ui/backend/* /opt/pending-ui/backend/
-    rm -rf /root/pui-proto-tmp
+  if [[ -d "${INSTALL_DIR}/custom/backend" && -d "/opt/pending-ui/backend" ]]; then
+    echo "[Custom] Applying custom protocols & frontend from GitHub..."
+    cp -a "${INSTALL_DIR}/custom/backend/"*.js /opt/pending-ui/backend/ 2>/dev/null || true
+    cp -a "${INSTALL_DIR}/custom/frontend/"* /opt/pending-ui/frontend/ 2>/dev/null || true
+    systemctl restart pending-ui 2>/dev/null || true
   fi
 }
 
