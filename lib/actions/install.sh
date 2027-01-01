@@ -280,29 +280,22 @@ echo "Config File   : ${ENV_FILE}"
 patch_pending_ui_telegram_test() {
   local core_file="/opt/pending-ui/backend/core-routes.js"
   [ -f "$core_file" ] || return 0
-  local bak
+  local bak tmp_js
   bak="$(mktemp)"
+  tmp_js="$(mktemp)"
   cp -a "$core_file" "$bak"
-
-  python3 - "$core_file" <<'PYEOF'
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-src = path.read_text(encoding="utf-8")
-
-start_marker = "app.post('/api/telegram/test'"
-if start_marker not in src:
-    start_marker = 'app.post("/api/telegram/test"'
-idx = src.find(start_marker)
-if idx == -1:
-    sys.exit(0)
-
-block_start = src.rfind("app.post(", 0, idx + 1)
-if block_start == -1:
-    block_start = idx
-
-end_needle = "});"
+  printf '%s' "Y29uc3QgZnMgPSByZXF1aXJlKCJmcyIpOwpjb25zdCBmaWxlID0gcHJvY2Vzcy5hcmd2WzJdOwpsZXQgc3JjID0gZnMucmVhZEZpbGVTeW5jKGZpbGUsICJ1dGY4Iik7CmNvbnN0IG1hcmtlciA9ICIvYXBpL3RlbGVncmFtL3Rlc3QiOwpjb25zdCBpZHggPSBzcmMuaW5kZXhPZihtYXJrZXIpOwppZiAoaWR4ICE9PSAtMSkgewogIGNvbnN0IHN0YXJ0ID0gc3JjLmxhc3RJbmRleE9mKCJhcHAucG9zdCgiLCBpZHgpOwogIGNvbnN0IGVuZCA9IHNyYy5pbmRleE9mKCJ9KTsiLCBpZHgpOwogIGlmIChzdGFydCAhPT0gLTEgJiYgZW5kICE9PSAtMSkgewogICAgY29uc3QgaGFuZGxlciA9IFsKICAgICAgImFwcC5wb3N0KCcvYXBpL3RlbGVncmFtL3Rlc3QnLCByZXF1aXJlQXV0aCwgYXN5bmMgKF9yZXEsIHJlcykgPT4geyIsCiAgICAgICIgICAgdHJ5IHsiLAogICAgICAiICAgICAgY29uc3QgZW5jVG9rZW4gPSBnZXQoJ3RlbGVncmFtX3Rva2VuJyk7IiwKICAgICAgIiAgICAgIGxldCB0b2tlbiA9ICcnOyIsCiAgICAgICIgICAgICBpZiAoZW5jVG9rZW4pIHsiLAogICAgICAiICAgICAgICB0cnkgeyB0b2tlbiA9IHNlY3JldFN0b3JlLmRlY3J5cHRTZWNyZXQoZW5jVG9rZW4pOyB9IiwKICAgICAgIiAgICAgICAgY2F0Y2ggKF9lKSB7IHJldHVybiByZXMuc3RhdHVzKDQwMCkuanNvbih7IGVycm9yOiAnUmUtc2F2ZSBUZWxlZ3JhbSBib3QgdG9rZW4gaW4gU2V0dGluZ3MuJyB9KTsgfSIsCiAgICAgICIgICAgICB9IiwKICAgICAgIiAgICAgIGNvbnN0IGNoYXRJZCA9IChnZXQoJ3RlbGVncmFtX2NoYXRfaWQnKSB8fCBnZXQoJ3RlbGVncmFtX2FkbWluX2NoYXRfaWQnKSB8fCBnZXQoJ3RlbGVncmFtX2FkbWluX2NoYXRfaWRzJykgfHwgJycpLnNwbGl0KCcsJylbMF0udHJpbSgpOyIsCiAgICAgICIgICAgICBpZiAoIXRva2VuIHx8ICFjaGF0SWQpIHJldHVybiByZXMuc3RhdHVzKDQwMCkuanNvbih7IGVycm9yOiAnVGVsZWdyYW0gYm90IHRva2VuIG9yIGNoYXQgSUQgaXMgbm90IGNvbmZpZ3VyZWQuJyB9KTsiLAogICAgICAiICAgICAgY29uc3QgYXBpQmFzZSA9IChnZXQoJ3RlbGVncmFtX2FwaV9zZXJ2ZXInKSB8fCAnaHR0cHM6Ly9hcGkudGVsZWdyYW0ub3JnJykucmVwbGFjZSgvXFwvKyQvLCAnJyk7IiwKICAgICAgIiAgICAgIGNvbnN0IHRnUmVzID0gYXdhaXQgZmV0Y2goYCR7YXBpQmFzZX0vYm90JHt0b2tlbn0vc2VuZE1lc3NhZ2VgLCB7IiwKICAgICAgIiAgICAgICAgbWV0aG9kOiAnUE9TVCcsIiwKICAgICAgIiAgICAgICAgaGVhZGVyczogeyAnQ29udGVudC1UeXBlJzogJ2FwcGxpY2F0aW9uL2pzb24nIH0sIiwKICAgICAgIiAgICAgICAgYm9keTogSlNPTi5zdHJpbmdpZnkoeyBjaGF0X2lkOiBjaGF0SWQsIHRleHQ6ICdQZW5kaW5nIFVJIFRlbGVncmFtIHRlc3QgbWVzc2FnZSBPSy4nIH0pIiwKICAgICAgIiAgICAgIH0pOyIsCiAgICAgICIgICAgICBjb25zdCBkYXRhID0gYXdhaXQgdGdSZXMuanNvbigpLmNhdGNoKCgpID0+ICh7fSkpOyIsCiAgICAgICIgICAgICBpZiAoIXRnUmVzLm9rIHx8ICFkYXRhLm9rKSByZXR1cm4gcmVzLnN0YXR1cyg1MDIpLmpzb24oeyBlcnJvcjogZGF0YS5kZXNjcmlwdGlvbiB8fCAnVGVsZWdyYW0gQVBJIHJlamVjdGVkIHRlc3QgbWVzc2FnZS4nIH0pOyIsCiAgICAgICIgICAgICByZXR1cm4gcmVzLmpzb24oeyBvazogdHJ1ZSwgbWVzc2FnZTogJ1Rlc3QgbWVzc2FnZSBzZW50LicgfSk7IiwKICAgICAgIiAgICB9IGNhdGNoIChlcnIpIHsiLAogICAgICAiICAgICAgcmV0dXJuIHJlcy5zdGF0dXMoNTAwKS5qc29uKHsgZXJyb3I6IChlcnIgJiYgZXJyLm1lc3NhZ2UpIHx8ICdGYWlsZWQgdG8gc2VuZCB0ZXN0IG1lc3NhZ2UuJyB9KTsiLAogICAgICAiICAgIH0iLAogICAgICAiICB9KTsiCiAgICBdLmpvaW4oIlxuIik7CiAgICBzcmMgPSBzcmMuc2xpY2UoMCwgc3RhcnQpICsgaGFuZGxlciArIHNyYy5zbGljZShlbmQgKyAzKTsKICAgIGZzLndyaXRlRmlsZVN5bmMoZmlsZSwgc3JjLCAidXRmOCIpOwogIH0KfQo=" | base64 -d > "$tmp_js"
+  node "$tmp_js" "$core_file"
+  rm -f "$tmp_js"
+  if ! node --check "$core_file" >/dev/null 2>&1; then
+    cp -a "$bak" "$core_file"
+    rm -f "$bak"
+    echo "[WARN] Telegram route patch rolled back."
+    return 0
+  fi
+  rm -f "$bak"
+  echo "[OK] Telegram test route patched."
+});"
 end_idx = src.find(end_needle, idx)
 if end_idx == -1:
     sys.exit(0)
