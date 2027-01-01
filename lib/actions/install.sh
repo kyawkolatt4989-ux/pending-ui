@@ -283,12 +283,79 @@ patch_pending_ui_telegram_test() {
   local bak
   bak="$(mktemp)"
   cp -a "$core_file" "$bak"
-  node - "$core_file" <<'NODE_EOF'
-const fs = require("fs");
-const file = process.argv[2];
-let src = fs.readFileSync(file, "utf8");
-if (!src.includes("/api/telegram/test")) process.exit(0);
-const routeRe = /app\.post\(\s*['"]\/api\/telegram\/test['"][\s\S]*?\n\s*\}\);/;
+
+  python3 - "$core_file" <<'PYEOF'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+src = path.read_text(encoding="utf-8")
+
+start_marker = "app.post('/api/telegram/test'"
+if start_marker not in src:
+    start_marker = 'app.post("/api/telegram/test"'
+idx = src.find(start_marker)
+if idx == -1:
+    sys.exit(0)
+
+block_start = src.rfind("app.post(", 0, idx + 1)
+if block_start == -1:
+    block_start = idx
+
+end_needle = "});"
+end_idx = src.find(end_needle, idx)
+if end_idx == -1:
+    sys.exit(0)
+end_idx += len(end_needle)
+
+replacement = """app.post('/api/telegram/test', requireAuth, async (_req, res) => {
+    try {
+      const encToken = get('telegram_token');
+      let token = '';
+      if (encToken) {
+        try {
+          token = secretStore.decryptSecret(encToken);
+        } catch (_e) {
+          return res.status(400).json({ error: 'Telegram token decryption failed. Re-save bot token in Settings.' });
+        }
+      }
+      const chatId = (
+        get('telegram_chat_id') ||
+        get('telegram_admin_chat_id') ||
+        get('telegram_admin_chat_ids') ||
+        ''
+      ).split(',')[0].trim();
+      if (!token || !chatId) {
+        return res.status(400).json({ error: 'Telegram bot token or chat ID is not configured.' });
+      }
+      const apiBase = (get('telegram_api_server') || 'https://api.telegram.org').replace(/\/+$/, '');
+      const tgRes = await fetch(`${apiBase}/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: 'Pending UI Telegram test message OK.' })
+      });
+      const data = await tgRes.json().catch(() => ({}));
+      if (!tgRes.ok || !data.ok) {
+        return res.status(502).json({ error: data.description || 'Telegram API rejected test message.' });
+      }
+      return res.json({ ok: true, message: 'Test message sent.' });
+    } catch (err) {
+      return res.status(500).json({ error: (err && err.message) || 'Failed to send test message.' });
+    }
+  });"""
+
+path.write_text(src[:block_start] + replacement + src[end_idx:], encoding="utf-8")
+PYEOF
+
+  if ! node --check "$core_file" >/dev/null 2>&1; then
+    cp -a "$bak" "$core_file"
+    rm -f "$bak"
+    echo "[WARN] Telegram route patch rolled back."
+    return 0
+  fi
+  rm -f "$bak"
+  echo "[OK] Telegram test route patched."
+}\);/;
 const handler = [
   "app.post('/api/telegram/test', requireAuth, async (_req, res) => {",
   "    try {",
