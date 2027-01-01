@@ -56,3 +56,31 @@ Inside `pending` -> `10`:
 
 ## License
 MIT License
+
+## Database & Clean Uninstall
+- **Database location:** `/var/lib/pending-ui/panel.db` (stores panel settings, encrypted Telegram token, admin chat IDs, and users).
+- **Config file:** `/etc/pending-ui-new/pending-ui.env`
+
+To completely remove `pending-ui` and all stored data before a fresh reinstall:
+
+```bash
+systemctl stop pending-ui 2>/dev/null || true
+systemctl disable pending-ui 2>/dev/null || true
+rm -f /etc/systemd/system/pending-ui.service
+rm -rf /opt/pending-ui /opt/pending-ui-installer-new /etc/pending-ui-new /var/lib/pending-ui
+systemctl daemon-reload
+
+## Database & Clean Uninstall
+- **Database location:** `/var/lib/pending-ui/panel.db` (stores panel settings, encrypted Telegram token, admin chat IDs, and users).
+- **Config file:** `/etc/pending-ui-new/pending-ui.env`
+
+To completely remove `pending-ui` and all stored data before a fresh reinstall:
+
+```bash
+systemctl stop pending-ui 2>/dev/null || true
+systemctl disable pending-ui 2>/dev/null || true
+rm -f /etc/systemd/system/pending-ui.service
+rm -rf /opt/pending-ui /opt/pending-ui-installer-new /etc/pending-ui-new /var/lib/pending-ui
+systemctl daemon-reload
+```
+> **Note:** Running the clean uninstall removes `/var/lib/pending-ui/panel.db`. Back up the database first if you want to keep existing users or Telegram settings.
