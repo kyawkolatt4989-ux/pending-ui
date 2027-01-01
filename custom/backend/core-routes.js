@@ -182,4 +182,45 @@ module.exports = function registerCoreRoutes(app, db, requireAuth) {
   });
 
   app.post('/api/telegram/test',requireAuth,(req,res)=>{const b=req.body||{};const ss=require('/opt/pending-ui/backend/secret-store.js');let t=String(b.token||'').trim();if(!t){try{const raw=get('telegram_token');if(raw)t=String(ss.decryptSecret(raw)||'').trim();}catch(e){return res.status(500).json({error:'Decrypt failed: '+e.message});}}const rawC=String(b.chatId||b.chat_id||b.adminChatIds||get('telegram_admin_chat_ids')||'').trim();const c=rawC.split(/[,\s]+/).filter(Boolean)[0]||'';const api=String(b.apiServer||get('telegram_api_server')||'https://api.telegram.org').replace(/\/+$/,'');if(!t||!c)return res.status(400).json({error:'Missing Telegram token or chat ID.',hasToken:Boolean(t),hasChatId:Boolean(c)});fetch(api+'/bot'+t+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c,text:'Pending UI test message'})}).then(r=>r.json()).then(o=>o.ok?res.json({ok:true,message:'Test message sent.'}):res.status(502).json({error:o.description||'Telegram API error'})).catch(e=>res.status(500).json({error:e.message||'Send failed'}));});
+
+  app.get("/api/iplimit/status", requireAuth, (_req, res) => {
+    const { execFileSync } = require("child_process");
+    let banned = [];
+    try {
+      const out = execFileSync("iptables", ["-L", "INPUT", "-n"], { encoding: "utf8" });
+      banned = out.split("\n").filter(l => l.includes("DROP")).map(l => (l.match(/(\d{1,3}(?:\.\d{1,3}){3})/) || [])[1]).filter(Boolean);
+    } catch (e) {}
+    let active = {};
+    try {
+      const stat = fs.statSync("/var/log/xray/access.log");
+      const size = Math.min(stat.size, 256 * 1024);
+      const fd = fs.openSync("/var/log/xray/access.log", "r");
+      const buf = Buffer.alloc(size);
+      fs.readSync(fd, buf, 0, size, stat.size - size);
+      fs.closeSync(fd);
+      const now = Date.now();
+      for (const line of buf.toString("utf8").split("\n")) {
+        if (!line.includes("accepted") || !line.includes("email:")) continue;
+        const tsM = line.match(/^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/);
+        const ipM = line.match(/from (?:tcp:|udp:)?(\d{1,3}(?:\.\d{1,3}){3}):\d+/);
+        const emM = line.match(/email:\s*(\S+)/);
+        if (!tsM || !ipM || !emM) continue;
+        const ts = Date.parse(tsM[1].replace(/\//g, "-"));
+        if (!ts || now - ts > 120000) continue;
+        if (!active[emM[1]]) active[emM[1]] = new Set();
+        active[emM[1]].add(ipM[1]);
+      }
+    } catch (e) {}
+    const online = {};
+    for (const [k, v] of Object.entries(active)) online[k] = [...v];
+    res.json({ ok: true, online, banned: [...new Set(banned)] });
+  });
+
+  app.post("/api/iplimit/unban", requireAuth, (req, res) => {
+    const { execFileSync } = require("child_process");
+    const ip = String((req.body && req.body.ip) || "").trim();
+    if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) return res.status(400).json({ error: "Invalid IP" });
+    try { execFileSync("iptables", ["-D", "INPUT", "-s", ip, "-j", "DROP"], { stdio: "ignore" }); } catch (e) {}
+    res.json({ ok: true, unbanned: ip });
+  });
 };
