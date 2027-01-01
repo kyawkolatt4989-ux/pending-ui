@@ -1,0 +1,13 @@
+[Unit]
+Description=Pending UI IP Limit Enforcer
+After=network.target xray.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pending-ui
+ExecStart=/usr/bin/node /opt/pending-ui/backend/ip-limit-enforcer.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
