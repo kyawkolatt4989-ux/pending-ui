@@ -94,7 +94,7 @@ function insertClient(db, options) {
     INSERT INTO clients
       (username, protocol, enabled, traffic_limit, ip_limit, expiry_date,
        inbound_id, client_uuid, email, client_secret, customer_id)
-    VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     username, inbound.protocol, trafficLimit, Number.isFinite(ipLimit) && ipLimit >= 0 ? Math.floor(ipLimit) : 0, expiryDate,
     inboundId, uuid, username, clientSecret, customerId
