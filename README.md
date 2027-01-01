@@ -84,3 +84,9 @@ rm -rf /opt/pending-ui /opt/pending-ui-installer-new /etc/pending-ui-new /var/li
 systemctl daemon-reload
 ```
 > **Note:** Running the clean uninstall removes `/var/lib/pending-ui/panel.db`. Back up the database first if you want to keep existing users or Telegram settings.
+
+## Telegram Bot Setup Guide
+1. **Get Bot Token:** Open Telegram, message `@BotFather`, send `/newbot`, and copy the token.
+2. **Get Admin Chat ID:** Open Telegram, message `@userinfobot`, send `/start`, and copy your numeric ID.
+3. **Configure in Panel:** Open your Panel URL -> **Settings -> Telegram Bot**, paste both values, and click **Save -> Test**.
+4. **CLI Alternative:** Run `pending` -> `10` -> `10` from the VPS terminal.
