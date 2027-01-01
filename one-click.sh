@@ -9,8 +9,9 @@ if [ -d /opt/pending-ui ]; then
   [ -d "$DIR/custom/backend" ] && cp -a "$DIR/custom/backend/." /opt/pending-ui/backend/ 2>/dev/null || true
   [ -d "$DIR/custom/frontend" ] && cp -a "$DIR/custom/frontend/." /opt/pending-ui/frontend/ 2>/dev/null || true
   if [ -f /opt/pending-ui/frontend/index.html ]; then
-    [ -s /opt/pending-ui/frontend/theme.js ] || printf "document.documentElement.dataset.theme=\"dark\";localStorage.setItem(\"theme\",\"dark\");\n" > /opt/pending-ui/frontend/theme.js
-    grep -q "theme.js" /opt/pending-ui/frontend/index.html || sed -i "s|</head>|<script src=\"/theme.js\"></script></head>|" /opt/pending-ui/frontend/index.html
+    rm -f /opt/pending-ui/frontend/theme.js
+    sed -i 's|<script src="/theme.js"></script>||g' /opt/pending-ui/frontend/index.html
+    sed -i 's/data-theme="dark"/data-theme="light"/g' /opt/pending-ui/frontend/index.html
   fi
   ENV="/etc/pending-ui-new/pending-ui.env"; [ -f "$ENV" ] || ENV="/opt/pending-ui/.env"
   if [ -f /opt/pending-ui/backend/bootstrap-admin.js ] && [ -f "$ENV" ]; then
