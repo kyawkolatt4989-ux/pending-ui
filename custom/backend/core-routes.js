@@ -181,49 +181,5 @@ module.exports = function registerCoreRoutes(app, db, requireAuth) {
     });
   });
 
-  app.post('/api/telegram/test', requireAuth, (_req, res) => {
-    res.status(503).json({
-      error: 'Telegram test is disabled during staging. No message was sent.'
-    });
-  });
-
-  app.put('/api/auth/password', requireAuth, async (req, res, next) => {
-    try {
-      const { currentPassword, newPassword, confirmPassword } = req.body || {};
-      if (typeof currentPassword !== 'string' ||
-          typeof newPassword !== 'string' ||
-          typeof confirmPassword !== 'string' ||
-          newPassword.length < 8 || newPassword.length > 128 ||
-          newPassword !== confirmPassword) {
-        return res.status(400).json({ error: 'Invalid password details.' });
-      }
-
-      const admin = db.prepare(
-        'SELECT id,password_hash FROM admins WHERE id=?'
-      ).get(req.session.admin.id);
-
-      if (!admin || !await verifyPassword(currentPassword, admin.password_hash)) {
-        return res.status(400).json({ error: 'Current password is incorrect.' });
-      }
-
-      const passwordHash = await hashPassword(newPassword);
-      db.prepare('UPDATE admins SET password_hash=? WHERE id=?')
-        .run(passwordHash, admin.id);
-
-      db.prepare('DELETE FROM sessions').run();
-
-      req.session.destroy(error => {
-        if (error) return next(error);
-        res.clearCookie('pending.sid', {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'strict',
-          path: '/'
-        });
-        res.json({ message: 'Password changed. Please sign in again.' });
-      });
-    } catch (error) {
-      next(error);
-    }
-  });
+  app.post('/api/telegram/test',requireAuth,(req,res)=>{const b=req.body||{};const ss=require('/opt/pending-ui/backend/secret-store.js');let t=String(b.token||'').trim();if(!t){try{const raw=get('telegram_token');if(raw)t=String(ss.decryptSecret(raw)||'').trim();}catch(e){return res.status(500).json({error:'Decrypt failed: '+e.message});}}const rawC=String(b.chatId||b.chat_id||b.adminChatIds||get('telegram_admin_chat_ids')||'').trim();const c=rawC.split(/[,\s]+/).filter(Boolean)[0]||'';const api=String(b.apiServer||get('telegram_api_server')||'https://api.telegram.org').replace(/\/+$/,'');if(!t||!c)return res.status(400).json({error:'Missing Telegram token or chat ID.',hasToken:Boolean(t),hasChatId:Boolean(c)});fetch(api+'/bot'+t+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c,text:'Pending UI test message'})}).then(r=>r.json()).then(o=>o.ok?res.json({ok:true,message:'Test message sent.'}):res.status(502).json({error:o.description||'Telegram API error'})).catch(e=>res.status(500).json({error:e.message||'Send failed'}));});
 };
