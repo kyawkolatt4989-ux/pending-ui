@@ -24,3 +24,5 @@ if [ -f /opt/pending-ui-repo/custom/systemd/pending-ui-iplimit.service ]; then
   systemctl daemon-reload
   systemctl enable --now pending-ui-iplimit
 fi
+
+printf "%s\n" "/var/log/xray/access.log {" "    daily" "    rotate 3" "    size 50M" "    compress" "    delaycompress" "    missingok" "    notifempty" "    copytruncate" "}" > /etc/logrotate.d/xray-access
