@@ -19,8 +19,8 @@ if [ -d /opt/pending-ui ]; then
   curl -fsS "http://127.0.0.1:${PORT}/api/health" && echo "" || echo "WARN: Health check on port ${PORT} failed"
 fi
 
-if [ -f /opt/pending-ui-repo/custom/systemd/pending-ui-iplimit.service ]; then
-  cp /opt/pending-ui-repo/custom/systemd/pending-ui-iplimit.service /etc/systemd/system/pending-ui-iplimit.service
+if [ -f $DIR/custom/systemd/pending-ui-iplimit.service ]; then
+  cp $DIR/custom/systemd/pending-ui-iplimit.service /etc/systemd/system/pending-ui-iplimit.service
   systemctl daemon-reload
   systemctl enable --now pending-ui-iplimit
 fi
